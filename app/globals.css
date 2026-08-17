@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  /* MAGICA brand colors (usable as bg-gold, text-navy, etc.) */
+  --color-midnight: var(--midnight);
+  --color-navy: var(--navy);
+  --color-gold: var(--gold);
+  --color-cream: var(--cream);
+  --color-coral: var(--coral);
+  --color-berry: var(--berry);
+  --color-fern: var(--fern);
+  --color-sky: var(--sky);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+  MAGICA — premium themed home & lifestyle
+  Cream ground · Midnight ink · Royal Navy actions · Gold accent (one per view)
+*/
+:root {
+  color-scheme: light;
+
+  /* raw brand tokens */
+  --midnight: #171b2e;
+  --navy: #22306b;
+  --gold: #c89b3c;
+  --cream: #fbf8f3;
+  --coral: #e2604c;
+  --berry: #a93e6b;
+  --fern: #2e8b72;
+  --sky: #4a7fb5;
+
+  --background: #fbf8f3;
+  --foreground: #171b2e;
+  --card: #ffffff;
+  --card-foreground: #171b2e;
+  --popover: #ffffff;
+  --popover-foreground: #171b2e;
+  --primary: #22306b;
+  --primary-foreground: #fbf8f3;
+  --secondary: #f0e9db;
+  --secondary-foreground: #22306b;
+  --muted: #f1ece1;
+  --muted-foreground: #6d6a76;
+  --accent: #c89b3c;
+  --accent-foreground: #171b2e;
+  --destructive: #e2604c;
+  --border: #e8e0d1;
+  --input: #e5ddce;
+  --ring: #c89b3c;
+  --chart-1: #c89b3c;
+  --chart-2: #22306b;
+  --chart-3: #4a7fb5;
+  --chart-4: #2e8b72;
+  --chart-5: #a93e6b;
+  --radius: 0.625rem;
+
+  /* storefront sidebar defaults (unused on shop, kept for completeness) */
+  --sidebar: #22306b;
+  --sidebar-foreground: #fbf8f3;
+  --sidebar-primary: #c89b3c;
+  --sidebar-primary-foreground: #171b2e;
+  --sidebar-accent: #2b3a7d;
+  --sidebar-accent-foreground: #fbf8f3;
+  --sidebar-border: #2b3a7d;
+  --sidebar-ring: #c89b3c;
+}
+
+/*
+  Back office — same brand, cooler + denser ground so it is
+  unmistakably separate from the shop.
+*/
+.admin-surface {
+  --background: #eef0f5;
+  --foreground: #1c2333;
+  --card: #ffffff;
+  --card-foreground: #1c2333;
+  --popover: #ffffff;
+  --popover-foreground: #1c2333;
+  --primary: #22306b;
+  --primary-foreground: #f6f7fb;
+  --secondary: #e2e6ef;
+  --secondary-foreground: #22306b;
+  --muted: #e6e9f1;
+  --muted-foreground: #5b6172;
+  --accent: #c89b3c;
+  --accent-foreground: #171b2e;
+  --border: #d8dce7;
+  --input: #d8dce7;
+  --ring: #22306b;
+  background-color: var(--background);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "liga" 1, "calt" 1;
+  }
+  h1, h2, h3, h4 {
+    @apply font-serif;
+    font-optical-sizing: auto;
+  }
+}
+
+@layer components {
+  /* Signature arch frame for product imagery and tiles */
+  .arch {
+    border-top-left-radius: 999px;
+    border-top-right-radius: 999px;
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
+  }
+  .arch-soft {
+    border-top-left-radius: 45%;
+    border-top-right-radius: 45%;
+    border-bottom-left-radius: var(--radius-xl);
+    border-bottom-right-radius: var(--radius-xl);
+  }
+
+  /* Gold hairline used under section labels and as dividers */
+  .hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .hairline-left {
+    height: 1px;
+    width: 2.5rem;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+}
+
+/* Motion — used to confirm and to feel premium, never to entertain */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes magica-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-16px); }
+  }
+  @keyframes magica-twinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.85) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+  }
+  @keyframes magica-reveal {
+    from { opacity: 0; transform: translateY(22px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .float {
+    animation: magica-float 7s ease-in-out infinite;
+  }
+  .twinkle {
+    animation: magica-twinkle 4.5s ease-in-out infinite;
+  }
+  .reveal {
+    animation: magica-reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
