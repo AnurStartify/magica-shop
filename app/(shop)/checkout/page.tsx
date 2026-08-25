@@ -1,22 +1,25 @@
 import type { Metadata } from "next"
 import { CheckoutForm } from "@/components/shop/checkout-form"
+import { getShopContext } from "@/lib/i18n/server"
 
 export const metadata: Metadata = {
   title: "Checkout",
   description: "Complete your order.",
 }
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+  const { t } = await getShopContext()
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 md:py-14">
-      <header className="mb-8">
-        <p className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-muted-foreground">
-          <span className="hairline-left" />
-          Almost there
-        </p>
-        <h1 className="mt-3 font-serif text-4xl font-medium md:text-5xl">Checkout</h1>
+    <div className="mx-auto w-full max-w-5xl px-5 py-6 md:py-14">
+      <header className="mb-5 md:mb-8">
+        <p className="eyebrow">{t("checkout.eyebrow")}</p>
+        <h1 className="mt-2 font-serif text-[2rem] font-medium md:mt-3 md:text-5xl">
+          {t("checkout.title")}
+        </h1>
       </header>
       <CheckoutForm />
+      {/* Clearance for the sticky submit bar above the bottom nav. */}
+      <div className="h-16 md:hidden" aria-hidden />
     </div>
   )
 }

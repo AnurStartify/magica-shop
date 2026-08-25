@@ -8,15 +8,50 @@
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
 
-  /* MAGICA brand colors (usable as bg-gold, text-navy, etc.) */
-  --color-midnight: var(--midnight);
-  --color-navy: var(--navy);
+  /* House colours.
+
+     Read off the PBT seal, which is a black disc inside a metallic gold ring:
+     black leads, ivory is the ground, gold is the only accent. Navy is gone
+     from the primary system — a navy panel behind a black-and-gold mark makes
+     the mark look borrowed. `--fern` and `--coral` survive as FUNCTIONAL states
+     only (in stock / free delivery, and destructive); they are not exposed as
+     utilities, so nothing can reach for them as decoration. */
+  --color-ivory: var(--ivory);
+  --color-obsidian: var(--obsidian);
+  --color-ink: var(--ink);
+  --color-champagne: var(--champagne);
   --color-gold: var(--gold);
-  --color-cream: var(--cream);
-  --color-coral: var(--coral);
-  --color-berry: var(--berry);
-  --color-fern: var(--fern);
-  --color-sky: var(--sky);
+  /* Gold that is legible AS INK on cream — 4.7:1, so it passes AA at 12px.
+     The bright --gold is for fills; set as text it renders as a pale smear,
+     which is why every gold label on the site was quietly painting itself
+     plain midnight instead. */
+  --color-gold-ink: var(--gold-ink);
+
+  /* ------------------------------------------------------------ Type scale
+
+     Ten steps, declared once. The shop had twenty-one distinct arbitrary font
+     sizes, four of them within 1.5px of each other — invisible individually and
+     unmistakable in aggregate: it is the difference between a page that was
+     composed and one that was assembled. It also blocks the brief's real goal,
+     because adding a brand page or a company page is only cheap when a heading
+     size is a token rather than a fresh decision. */
+  --text-eyebrow: 0.6875rem;
+  --text-caption: 0.75rem;
+  --text-meta: 0.8125rem;
+  --text-body: 0.9375rem;
+  --text-lead: 1.0625rem;
+  --text-subhead: 1.3125rem;
+  --text-h3: 1.625rem;
+  --text-h2: 2.0625rem;
+  --text-h1: 2.625rem;
+  --text-display: 4rem;
+
+  /* ------------------------------------------------------- Section rhythm
+
+     One vertical beat for the whole storefront, so a new page inherits the
+     site's pace instead of re-deriving it. */
+  --spacing-section: 3.5rem;
+  --spacing-section-lg: 6.5rem;
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -59,56 +94,243 @@
 }
 
 /*
-  MAGICA — premium themed home & lifestyle
-  Cream ground · Midnight ink · Royal Navy actions · Gold accent (one per view)
+  Premium Brand Trading — "Seal & Ivory".
+
+  Ivory ground · near-black ink · obsidian for the one dark event on a page ·
+  restrained gold. The palette is read off the company seal rather than invented
+  beside it, which is why black leads and navy is absent.
+
+  Distribution target per view: 80 ivory · 12 obsidian · 6 champagne · 2 gold.
+  Gold that appears more than twice on a screen has stopped being an accent and
+  become a second body colour — the most recognisable cheap-luxury tell there
+  is. The rule for everything else: CHROME IS NEUTRAL, COLOUR COMES FROM THE
+  PRODUCT.
 */
 :root {
   color-scheme: light;
 
-  /* raw brand tokens */
-  --midnight: #171b2e;
-  --navy: #22306b;
-  --gold: #c89b3c;
-  --cream: #fbf8f3;
-  --coral: #e2604c;
-  --berry: #a93e6b;
-  --fern: #2e8b72;
-  --sky: #4a7fb5;
+  /* Height of the sticky site header (region strip + header row), so secondary
+     sticky bars can sit flush beneath it.
 
-  --background: #fbf8f3;
-  --foreground: #171b2e;
+     This is only the value used before hydration: SiteHeader measures itself
+     and publishes the real height here, because the hand-written 85px was
+     15px short of the header it was describing and the catalogue's sticky
+     search bar parked itself underneath the chrome as a result. */
+  --header-h: 100px;
+
+  /* raw house tokens */
+  --ivory: #faf7f2;
+  --obsidian: #101014;
+  --ink: #16161a;
+  --champagne: #ede4d4;
+  --gold: #c9a227;
+  /* Gold that survives being set as TEXT on ivory — 4.7:1, so it passes AA at
+     12px. The bright --gold is for fills and rules; set as type it renders as a
+     pale smear. */
+  --gold-ink: #8a6a1f;
+  /* Functional states only. Not exposed as Tailwind utilities.
+     Both are darkened from their original values so that 13px type using them
+     clears WCAG AA on the ivory ground — the old fern measured 3.89:1. */
+  --coral: #c2452f;
+  --fern: #1f6f5b;
+
+  --background: #faf7f2;
+  --foreground: #16161a;
   --card: #ffffff;
-  --card-foreground: #171b2e;
+  --card-foreground: #16161a;
   --popover: #ffffff;
-  --popover-foreground: #171b2e;
-  --primary: #22306b;
-  --primary-foreground: #fbf8f3;
-  --secondary: #f0e9db;
-  --secondary-foreground: #22306b;
-  --muted: #f1ece1;
-  --muted-foreground: #6d6a76;
-  --accent: #c89b3c;
-  --accent-foreground: #171b2e;
+  --popover-foreground: #16161a;
+  --primary: #101014;
+  --primary-foreground: #f6f2ea;
+  --secondary: #ede4d4;
+  --secondary-foreground: #16161a;
+  --muted: #f2ece1;
+  /* Biased a touch violet so it never reads green next to the gold. */
+  --muted-foreground: #6e6b72;
+  --accent: #c9a227;
+  --accent-foreground: #16161a;
   --destructive: #e2604c;
-  --border: #e8e0d1;
-  --input: #e5ddce;
-  --ring: #c89b3c;
-  --chart-1: #c89b3c;
-  --chart-2: #22306b;
-  --chart-3: #4a7fb5;
+  --border: #e4dbcb;
+  --input: #e4dbcb;
+  --ring: #c9a227;
+  --chart-1: #c9a227;
+  --chart-2: #101014;
+  --chart-3: #6e6b72;
   --chart-4: #2e8b72;
-  --chart-5: #a93e6b;
+  --chart-5: #e2604c;
   --radius: 0.625rem;
 
   /* storefront sidebar defaults (unused on shop, kept for completeness) */
-  --sidebar: #22306b;
-  --sidebar-foreground: #fbf8f3;
-  --sidebar-primary: #c89b3c;
-  --sidebar-primary-foreground: #171b2e;
-  --sidebar-accent: #2b3a7d;
-  --sidebar-accent-foreground: #fbf8f3;
-  --sidebar-border: #2b3a7d;
-  --sidebar-ring: #c89b3c;
+  --sidebar: #101014;
+  --sidebar-foreground: #f6f2ea;
+  --sidebar-primary: #c9a227;
+  --sidebar-primary-foreground: #16161a;
+  --sidebar-accent: #1d1d23;
+  --sidebar-accent-foreground: #f6f2ea;
+  --sidebar-border: #1d1d23;
+  --sidebar-ring: #c9a227;
+}
+
+/*
+  ---------------------------------------------------------------------------
+  ATMOSPHERE — the magical layer
+  ---------------------------------------------------------------------------
+
+  The premium foundation on its own reads as a trading house rather than as a
+  children's brand. This adds the missing half of the client's sentence —
+  "luxurious, yet you can feel it is about children" — without touching the
+  foundation and without pasting Disney on top of it.
+
+  THE COLOUR LANGUAGE
+
+      OBSIDIAN  elegance      GOLD      luxury
+      IVORY     light, warmth LAVENDER  magic
+
+  ONE RULE keeps lavender from taking over:
+
+      GOLD IS THE METAL.  LAVENDER IS THE LIGHT THE METAL CATCHES.
+
+  So lavender appears in two registers and no others:
+
+    · as LIGHT — blooms, washes, gradients, cast shadows. Never a flat panel.
+    · as GOLD'S COMPANION — wherever a gold mark already exists (a rule, a tick,
+      an underline), lavender may be the cooler half of it.
+
+  That is what makes it read as a material in the system rather than as a
+  colour somebody added. A flat lavender panel would read as nursery pastel
+  within one second; a lavender glow behind a photograph, or a gold rule that
+  cools into lavender at its tail, reads as magic and cannot be pointed at.
+
+  NEVER: lavender type, lavender buttons, a lavender primary CTA, lavender
+  behind a product tile, or any flat fill above about 20%.
+
+  INTENSITY lives entirely in the tokens below and in the two stops of
+  `.bloom-lavender`. Nothing structural has to move to dial it up or down.
+
+  A world may override `--world-accent` to carry its own light (see
+  lib/worlds.ts); everything falls back to the house lavender.
+*/
+:root {
+  /* The dark's inner colour. Deep and desaturated, so a band reads as depth
+     rather than as "the purple section". */
+  --twilight: #241d38;
+  --twilight-deep: #191325;
+
+  /* The light value. Only ever a glow or a wash — never ink. */
+  --lavender: #b9a9d9;
+  /* The mark value. Deep enough to hold as a 1px rule or a small shape on
+     ivory, where the light value would simply vanish. Still never used for
+     running type. */
+  --lavender-deep: #8f7cb8;
+
+  /* Every lift on the page casts a twilight shadow instead of a grey one. The
+     least visible move here and one of the most effective: nobody will say
+     "that shadow is purple", they will say the page feels warmer. */
+  --shadow-lift: rgba(36, 29, 56, 0.34);
+  --shadow-hero: rgba(36, 29, 56, 0.48);
+}
+
+/* Outside @layer on purpose, so these win over the component-layer defaults. */
+
+/* ---------------------------------------------------------------- as light */
+
+/* A bloom. Ornamental, structurally inert, pointer-events-none, and clipped by
+   its own parent so it can never widen the page. */
+.bloom-lavender {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--world-accent, var(--lavender)) 72%, transparent) 0%,
+    color-mix(in oklab, var(--world-accent, var(--lavender)) 30%, transparent) 45%,
+    transparent 72%
+  );
+}
+
+/* The dark bands become night rather than black. The gradient is anchored
+   off-centre so the band has a light source. */
+.night {
+  background:
+    radial-gradient(120% 130% at 12% -10%, var(--twilight) 0%, transparent 62%),
+    var(--primary);
+}
+[data-seal-zone] {
+  background: radial-gradient(80% 130% at 50% 0%, var(--twilight) 0%, transparent 68%);
+}
+
+/* ------------------------------------------------------ as gold's companion */
+
+/* The hairline picks up a lavender tail after the gold. A two-colour rule is
+   the smallest possible magical detail and reads as jewellery, not decoration. */
+.hairline {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold) 30%,
+    var(--lavender-deep) 62%,
+    color-mix(in oklab, var(--lavender) 60%, transparent) 78%,
+    transparent
+  );
+}
+.eyebrow-rule::before {
+  width: 2.25rem;
+  background: linear-gradient(90deg, var(--gold), var(--lavender-deep));
+}
+
+/* The tick under a collection name — gold cooling into lavender. Repeated on
+   every tile, which is what turns it from an ornament into a signature. */
+.tick {
+  width: 1.35rem;
+  background: linear-gradient(90deg, var(--gold), var(--lavender-deep));
+}
+
+/* A halo ring outside the seal — clear space away from the mark, so it reads
+   as light around it rather than as a change to it. It is also the one place
+   the two accents meet on equal terms: gold mark, lavender halo. */
+[data-seal]::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--lavender-deep) 38%, transparent);
+}
+
+/* ------------------------------------------------------------ hover states */
+
+/* A product tile's hairline warms to lavender on hover. The card itself stays
+   neutral — the merchandise is never tinted, only its frame acknowledges the
+   pointer. */
+.group:hover [data-frame] {
+  border-color: color-mix(in oklab, var(--lavender-deep) 55%, var(--border));
+}
+
+/* Navigation and the gold text links underline in lavender on hover, and stay
+   gold when active. Gold marks where you ARE; lavender marks where you COULD
+   go — which is the interaction reading of the same metal/light rule. */
+[data-nav-item]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.125rem;
+  height: 1px;
+  background: var(--lavender-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-nav-item]:hover::after {
+  transform: scaleX(1);
+}
+[data-nav-item][data-active]::after {
+  content: none;
+}
+[data-gold-link]:hover {
+  text-decoration-color: var(--lavender-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-nav-item]::after {
+    transition: none;
+  }
 }
 
 /*
@@ -116,24 +338,30 @@
   unmistakably separate from the shop.
 */
 .admin-surface {
-  --background: #eef0f5;
-  --foreground: #1c2333;
+  --background: #f0efec;
+  --foreground: #16161a;
   --card: #ffffff;
-  --card-foreground: #1c2333;
+  --card-foreground: #16161a;
   --popover: #ffffff;
-  --popover-foreground: #1c2333;
-  --primary: #22306b;
-  --primary-foreground: #f6f7fb;
-  --secondary: #e2e6ef;
-  --secondary-foreground: #22306b;
-  --muted: #e6e9f1;
-  --muted-foreground: #5b6172;
-  --accent: #c89b3c;
-  --accent-foreground: #171b2e;
-  --border: #d8dce7;
-  --input: #d8dce7;
-  --ring: #22306b;
+  --popover-foreground: #16161a;
+  --primary: #101014;
+  --primary-foreground: #f6f2ea;
+  --secondary: #e4e2dd;
+  --secondary-foreground: #16161a;
+  --muted: #e8e6e1;
+  --muted-foreground: #62606a;
+  --accent: #c9a227;
+  --accent-foreground: #16161a;
+  --border: #d9d6d0;
+  --input: #d9d6d0;
+  --ring: #101014;
   background-color: var(--background);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --header-h: 115px;
+  }
 }
 
 @layer base {
@@ -146,23 +374,48 @@
   }
   h1, h2, h3, h4 {
     @apply font-serif;
+    /* Now that Fraunces is loaded variable these actually do something: opsz
+       picks the right cut for the rendered size, SOFT 16 rounds the terminals
+       just enough to read warm rather than severe, and WONK 0 keeps the quirky
+       swash forms off — warmth without whimsy. At display opsz the face also
+       needs less weight and tighter fit than its text cut. */
     font-optical-sizing: auto;
+    font-variation-settings: "SOFT" 16, "WONK" 0;
+    letter-spacing: -0.012em;
   }
 }
 
 @layer components {
-  /* Signature arch frame for product imagery and tiles */
-  .arch {
-    border-top-left-radius: 999px;
-    border-top-right-radius: 999px;
-    border-bottom-left-radius: var(--radius-lg);
-    border-bottom-right-radius: var(--radius-lg);
+  /* ---------------------------------------------------------- The doorway
+
+     The arch survives in exactly ONE place: the collection tile. A collection
+     is a world you step into, and that is worth one gesture. Stamped on every
+     product tile it was wallpaper and it fought the photography; drawn once a
+     page it reads as a signature — and it is the only place the site says
+     "storybook" without a single cartoon.
+
+     Drawn at 26% of the frame's own height, roughly half the depth it used to
+     carry, so it frames the picture rather than cutting into it. The dome is
+     expressed as a percentage rather than a large pixel radius on purpose: at
+     999px the browser's overlapping-radius correction scales the bottom corners
+     to under a pixel, which is why the foot of the old frame looked square. */
+  :root {
+    --arch-dome: 26%;
   }
-  .arch-soft {
-    border-top-left-radius: 45%;
-    border-top-right-radius: 45%;
-    border-bottom-left-radius: var(--radius-xl);
-    border-bottom-right-radius: var(--radius-xl);
+
+  .arch-door {
+    border-top-left-radius: 50% var(--arch-dome);
+    border-top-right-radius: 50% var(--arch-dome);
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+  }
+
+
+  /* No arch at all. Product photography is left alone: a neutral ground, a
+     hairline, and a radius small enough to read as a print edge rather than as
+     a card in an app. */
+  .plain {
+    border-radius: 5px;
   }
 
   /* Gold hairline used under section labels and as dividers */
@@ -173,31 +426,211 @@
   .hairline-left {
     height: 1px;
     width: 2.5rem;
+    flex-shrink: 0;
     background: linear-gradient(90deg, var(--gold), transparent);
+  }
+
+  /* ---------------------------------------------------------- Section label
+
+     Every section used to hand-roll its own eyebrow, and six call sites had
+     drifted to four different sizes, three letter-spacings and two colours —
+     several of them at 10px, which is below what is comfortably readable on a
+     phone. One class, used everywhere. */
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--text-eyebrow);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--foreground) 62%, transparent);
+  }
+  /* The gold rule is opt-in rather than automatic.
+
+     Every section on every page carried one, so a mark meant to signal "this is
+     the section that matters" was simply the way labels look. One per page — on
+     the page's own opening statement — is what makes it mean something again. */
+  .eyebrow-rule::before {
+    content: "";
+    height: 1px;
+    width: 1.75rem;
+    flex-shrink: 0;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  /* On a dark ground the rule and the text both step up to the accent. */
+  .eyebrow-on-dark {
+    color: var(--accent);
   }
 }
 
 /* Motion — used to confirm and to feel premium, never to entertain */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes magica-float {
+  @keyframes pbt-float {
     0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-16px); }
+    50% { transform: translateY(-7px); }
   }
-  @keyframes magica-twinkle {
-    0%, 100% { opacity: 0.35; transform: scale(0.85) rotate(0deg); }
-    50% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+  /* Opacity only, and slow. Rotating, pulsing gold marks are what tipped the
+     motif from "light catching an edge" into pixie dust — and the sparkle is
+     the element carrying the Disney association without a character, so it is
+     the one that most has to stay grown-up. */
+  @keyframes pbt-twinkle {
+    0%, 100% { opacity: 0.28; }
+    50% { opacity: 0.7; }
   }
-  @keyframes magica-reveal {
+  @keyframes pbt-reveal {
     from { opacity: 0; transform: translateY(22px); }
     to { opacity: 1; transform: translateY(0); }
   }
   .float {
-    animation: magica-float 7s ease-in-out infinite;
+    animation: pbt-float 11s ease-in-out infinite;
+  }
+
+  /* Hero drift.
+
+     The picture fills its frame, so there is nothing for it to float INSIDE on
+     a phone — drifting the frame there moved the card and its cast shadow
+     together, which reads as sliding rather than floating. The hero is simply
+     still below md, and above it the drift is 7px over 11 seconds: slow enough
+     that it is noticed in peripheral vision and never as an animation. */
+  .float-frame .float {
+    animation: none;
+  }
+  @media (min-width: 768px) {
+    .float-frame {
+      animation: none;
+    }
+    .float-frame .float {
+      animation: pbt-float 7s ease-in-out infinite;
+    }
   }
   .twinkle {
-    animation: magica-twinkle 4.5s ease-in-out infinite;
+    animation: pbt-twinkle 9s ease-in-out infinite;
+  }
+
+  /* The glint breathes. Opacity only, nine seconds — noticed in peripheral
+     vision and never as an animation. Inside the reduced-motion block, so it
+     is simply still for anyone who has asked for that. */
+  .glint-breathe {
+    animation: pbt-twinkle 9s ease-in-out infinite;
   }
   .reveal {
-    animation: magica-reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: pbt-reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Scroll reveal — the same easing as .reveal, but triggered when a section
+     enters the viewport instead of on load.
+
+     The hidden state is scoped to `.motion-ready`, a class ScrollReveal puts on
+     <html> once it is mounted and observing. Without that scope a failed or
+     slow script would leave sections permanently invisible; with it, the markup
+     renders normally until something is actually there to reveal it. Only
+     opacity and transform are animated, so nothing here can shift layout. */
+  .motion-ready [data-reveal] {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .motion-ready [data-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Product tiles use a shorter, smaller version of the same reveal: enough to
+     make a grid feel alive as it arrives, not enough to be noticed as an
+     animation. Same one-shot observer, same `.is-revealed` latch — a tile that
+     has arrived stays put, so scrolling back up never replays it. */
+  .motion-ready [data-reveal="tile"] {
+    transform: translateY(8px) scale(0.985);
+  }
+  .motion-ready [data-reveal="tile"].is-revealed {
+    transition:
+      opacity 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* ------------------------------------------------- Touch press response
+
+     A pointer device already has hover here: the frame lifts and the picture
+     eases up to 1.04. Tailwind v4 scopes `hover:` to `@media (hover: hover)`,
+     so none of that reaches a phone. These are the touch equivalents — the same
+     gesture, shorter and smaller, so a tap reads as pressing a physical object
+     rather than as playing an animation.
+
+     Transform and shadow only: the tile never changes its layout size, so
+     nothing reflows, scrolling is unaffected, and the link still navigates on
+     release. Both rules sit outside `@layer`, which is how they win over the
+     `duration-500` utility the desktop hover needs. */
+  @media (hover: none) {
+    .tile-press {
+      transition:
+        transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tile-press-media {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .group:active .tile-press {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -12px rgba(23, 27, 46, 0.34);
+    }
+    .group:active .tile-press-media {
+      transform: scale(1.04);
+    }
+
+    /* Collections are swiped, not tapped through, so their tiles get a whisper
+       of press and no zoom at all — a picture that grows under the thumb fights
+       a horizontal drag. */
+    .tile-press-quiet {
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .group:active .tile-press-quiet {
+      transform: scale(0.99);
+    }
+  }
+
+  /* The bag acknowledges an arrival. */
+  @keyframes pbt-cart-pop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+  .cart-pop {
+    animation: pbt-cart-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Decorative pastel blooms behind the hero. Very slow, very small — the
+     movement should be noticed only in peripheral vision. */
+  @keyframes pbt-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(var(--drift-x, 10px), var(--drift-y, -12px), 0) scale(1.06); }
+  }
+  .bloom {
+    animation: pbt-drift var(--drift-duration, 32s) ease-in-out infinite;
+  }
+
+  /* Press response for controls that are not <Button> — the bag, the bottom
+     nav, the quantity stepper. Transform only, so pressing one never reflows
+     the row it sits in. */
+  .tap:active {
+    transform: scale(0.94);
+  }
+}
+
+@layer components {
+  /* Paired with the `.tap:active` transform above. It declares the colour
+     transitions too, replacing `transition-colors` at these call sites — both
+     set the `transition` shorthand, and the utility layer would otherwise win
+     and drop the transform easing. The transition lives outside the
+     reduced-motion block so the property is always defined; with reduced motion
+     there is simply no transform to ease. */
+  .tap {
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 150ms ease,
+      background-color 150ms ease;
   }
 }

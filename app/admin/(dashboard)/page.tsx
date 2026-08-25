@@ -6,7 +6,7 @@ import { formatEur } from "@/lib/format"
 import { sql, lte, gt } from "drizzle-orm"
 import { OrderStatusBadge } from "@/components/admin/order-status-badge"
 
-export const metadata = { title: "Overview — MAGICA Back Office" }
+export const metadata = { title: "Overview — Premium Brand Trading Back Office" }
 
 const LOW_STOCK_THRESHOLD = 20
 

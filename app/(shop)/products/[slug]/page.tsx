@@ -1,131 +1,151 @@
 import Link from "next/link"
-import Image from "next/image"
 import { notFound } from "next/navigation"
-import { ChevronLeft, Truck, Wallet, Sparkle } from "lucide-react"
-import { AddToCartButton } from "@/components/shop/add-to-cart-button"
+import { ChevronLeft, Sparkle, ArrowRight } from "lucide-react"
+
+import { ProductGallery } from "@/components/shop/product-gallery"
+import { ProductBuyPanel } from "@/components/shop/product-buy-panel"
 import { ProductCard } from "@/components/shop/product-card"
 import { getProductBySlug, getAllProducts } from "@/lib/products"
-import { formatPrice } from "@/lib/format"
+import { brandForCollection, brandHref, collectionHref } from "@/lib/brands"
+import { getShopContext } from "@/lib/i18n/server"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const product = await getProductBySlug(slug)
-  if (!product) return { title: "Not found — MAGICA" }
+  if (!product) return {}
+  // The title template in app/layout.tsx appends the COMPANY name, so the
+  // product line stays about the product and the brand it belongs to.
+  const brand = brandForCollection(product.collection)
   return {
-    title: `${product.name} — MAGICA`,
+    title: brand ? `${product.name} — ${brand.name}` : product.name,
     description: product.description,
   }
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const product = await getProductBySlug(slug)
+  const [product, { t, money }] = await Promise.all([getProductBySlug(slug), getShopContext()])
   if (!product) notFound()
 
-  const related = (await getAllProducts())
-    .filter((p) => p.collection === product.collection && p.id !== product.id)
-    .slice(0, 3)
+  const brand = brandForCollection(product.collection)
+
+  // Same collection first, then the rest of the shelf — all real catalogue rows.
+  const others = (await getAllProducts()).filter((p) => p.id !== product.id)
+  const sameCollection = others.filter((p) => p.collection === product.collection)
+  const related = [
+    ...sameCollection,
+    ...others.filter((p) => p.collection !== product.collection),
+  ].slice(0, 4)
+  // Label the rail by collection only when it genuinely is one collection, so
+  // it never makes a claim it is not keeping.
+  const relatedIsCollection = related.length > 0 && related.every((p) => p.collection === product.collection)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-10">
-      <Link
-        href="/products"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronLeft className="size-4" />
-        Back to shop
-      </Link>
+    <div className="mx-auto max-w-6xl pb-section pt-2 md:pb-section-lg md:pt-8">
+      <div className="px-5 md:px-8">
+        <Link
+          href={collectionHref(product.collection)}
+          className="-ml-2 inline-flex h-11 items-center gap-1 rounded-full px-2 text-meta text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronLeft className="size-4" />
+          {product.collection}
+        </Link>
+      </div>
 
-      <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-12">
-        <div className="md:sticky md:top-24 md:self-start">
-          <div className="arch-soft relative aspect-[4/5] overflow-hidden border border-accent/25 bg-secondary shadow-[0_30px_60px_-30px_rgba(23,27,46,0.4)]">
-            <Image
-              src={product.imageUrl || "/placeholder.svg"}
-              alt={product.name}
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-            />
-          </div>
+      <div className="mt-1 px-5 md:mt-5 md:grid md:grid-cols-2 md:gap-10 md:px-8 lg:gap-14">
+        {/* ------------------------------------------------------------ Gallery */}
+        <div className="md:sticky md:top-[calc(var(--header-h)+1.5rem)] md:self-start">
+          <ProductGallery images={[product.imageUrl]} alt={product.name} />
         </div>
 
-        <div className="flex flex-col">
-          <p className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <span className="hairline-left" />
-            {product.collection}
-          </p>
-          <h1 className="mt-3 font-serif text-4xl font-medium leading-tight text-balance md:text-5xl">
+        {/* --------------------------------------------------------- Buy column */}
+        <div className="mt-6 flex flex-col md:mt-0">
+          {/* Two levels of trail, both links: this is where Company → Brand →
+              Collection stops being an idea and becomes visible at the moment
+              of highest intent. It degrades to the collection alone when a
+              collection has no brand, which is exactly the old line. */}
+          <nav className="eyebrow" aria-label={t("nav.primary")}>
+            {brand && (
+              <>
+                <Link href={brandHref(brand)} className="hover:text-foreground">
+                  {brand.name}
+                </Link>
+                <span className="text-gold-ink" aria-hidden>
+                  ·
+                </span>
+              </>
+            )}
+            <Link href={collectionHref(product.collection)} className="hover:text-foreground">
+              {product.collection}
+            </Link>
+          </nav>
+
+          <h1 className="mt-3 text-balance font-serif text-h2 font-normal leading-[1.08] md:mt-4 md:text-[2.4rem] lg:text-h1">
             {product.name}
           </h1>
-          <p className="mt-3 font-serif text-3xl font-medium tabular-nums">{formatPrice(product.priceCents)}</p>
 
-          <p className="mt-5 leading-relaxed text-foreground/80">{product.description}</p>
+          <p className="mt-3 font-serif text-h3 font-medium tabular-nums">
+            {money(product.priceCents)}
+          </p>
+          <p className="mt-1 text-caption text-muted-foreground">{t("product.priceNote")}</p>
 
+          <p className="mt-4 text-body leading-relaxed text-foreground/80">{product.description}</p>
+
+          {/* Quantity, Add to bag, delivery for the selected region, sticky bar. */}
+          <ProductBuyPanel product={product} />
+
+          {/* ------------------------------------------------------------ Story */}
           {product.story && (
-            <div className="mt-6 rounded-xl border border-accent/40 bg-accent/10 p-5">
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent-foreground">
-                <Sparkle className="size-3.5 fill-accent text-accent" />
-                The story
+            <div className="mt-6">
+              <div className="hairline" aria-hidden />
+              <p className="mt-4 flex items-center gap-1.5 text-eyebrow font-semibold uppercase tracking-[0.14em] text-gold-ink">
+                <Sparkle className="size-3 text-accent" aria-hidden />
+                {t("product.story")}
               </p>
-              <p className="mt-2 font-serif text-lg italic leading-relaxed text-pretty">{product.story}</p>
+              <p className="mt-2 text-pretty font-serif text-lead italic leading-relaxed">
+                {product.story}
+              </p>
             </div>
           )}
-
-          <div className="mt-5 text-sm">
-            {product.stock > 0 ? (
-              product.stock <= 20 ? (
-                <span className="font-medium text-[color:var(--coral)]">
-                  Only {product.stock} left — a limited run.
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 font-medium text-[color:var(--fern)]">
-                  <span className="size-1.5 rounded-full bg-[color:var(--fern)]" />
-                  In stock, ready to ship
-                </span>
-              )
-            ) : (
-              <span className="text-muted-foreground">Currently sold out.</span>
-            )}
-          </div>
-
-          <div className="mt-6">
-            <AddToCartButton product={product} withQuantity />
-          </div>
-
-          {/* Delivery & payment reassurance */}
-          <div className="mt-8 rounded-xl border border-border bg-card p-5">
-            <div className="flex items-start gap-3">
-              <Truck className="mt-0.5 size-5 shrink-0 text-accent-foreground" />
-              <div className="text-sm">
-                <p className="font-medium">Delivery from €3.95</p>
-                <p className="text-muted-foreground">
-                  Germany, the EU &amp; worldwide. Free over your region&apos;s threshold — chosen at checkout.
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 h-px bg-border" />
-            <div className="mt-4 flex items-start gap-3">
-              <Wallet className="mt-0.5 size-5 shrink-0 text-accent-foreground" />
-              <div className="text-sm">
-                <p className="font-medium">Cash on delivery</p>
-                <p className="text-muted-foreground">Pay in cash when your order arrives — no card needed.</p>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
+      {/* ------------------------------------------------------------- Related */}
       {related.length > 0 && (
-        <section className="mt-16">
-          <h2 className="font-serif text-2xl md:text-3xl">More from {product.collection}</h2>
-          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3">
+        <section className="mt-12 md:mt-section-lg">
+          <div className="flex items-end justify-between gap-4 px-5 md:px-8">
+            <div className="min-w-0">
+              <p className="eyebrow">{t("product.keepLooking")}</p>
+              <h2 className="mt-2.5 font-serif text-h3 font-normal md:text-h2">
+                {relatedIsCollection
+                  ? t("product.moreFrom", { collection: product.collection })
+                  : t("product.related")}
+              </h2>
+            </div>
+            <Link
+              href="/products"
+              className="hidden shrink-0 items-center gap-1 text-eyebrow font-medium uppercase tracking-[0.16em] text-gold-ink hover:underline sm:flex"
+            >
+              {t("common.viewAll")} <ArrowRight className="size-4" />
+            </Link>
+          </div>
+
+          {/* The rail breaks out of the page's own padding on phones, so the
+              peeked card runs to the screen edge and reads as "scroll me"
+              rather than as a card that has been cut off. From md it is a grid
+              — two across on a tablet, where four made each product ~120px. */}
+          <div className="mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 scroll-pl-4 [scrollbar-width:none] md:mt-9 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-8 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
             {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <div key={p.id} className="w-[45vw] max-w-[200px] shrink-0 snap-start md:w-auto md:max-w-none">
+                <ProductCard product={p} />
+              </div>
             ))}
           </div>
         </section>
       )}
+
+      {/* Clearance for the sticky Add bar. */}
+      <div className="h-[4.5rem] md:hidden" aria-hidden />
     </div>
   )
 }

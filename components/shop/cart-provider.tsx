@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react"
 
+import { addToCartRevealDelay } from "@/lib/motion"
+
 export type CartItem = {
   productId: number
   slug: string
@@ -9,8 +11,20 @@ export type CartItem = {
   priceCents: number
   imageUrl: string
   quantity: number
-  stock: number
 }
+
+/**
+ * Per-line cap.
+ *
+ * The bag used to cap each line at the product's exact stock, which meant the
+ * quantity was in the client bundle, in the RSC payload and in the visitor's
+ * own localStorage — against the client's rule that customers never see it.
+ * A flat, generous cap keeps the stepper sane, and availability is still
+ * enforced where it actually matters: app/actions/checkout.ts re-reads stock
+ * from the database and re-prices the order server-side before anything is
+ * written.
+ */
+export const MAX_QUANTITY_PER_LINE = 10
 
 type CartContextValue = {
   items: CartItem[]
@@ -36,7 +50,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) setItems(JSON.parse(raw))
+      // `stock` is stripped on read: bags saved by an earlier build still carry
+      // it, and it must not survive into a payload the customer can read.
+      if (raw)
+        setItems(
+          (JSON.parse(raw) as (CartItem & { stock?: number })[]).map(({ stock: _stock, ...i }) => i),
+        )
     } catch {
       // ignore malformed storage
     }
@@ -52,12 +71,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => {
       const existing = prev.find((i) => i.productId === item.productId)
       if (existing) {
-        const nextQty = Math.min(existing.quantity + quantity, item.stock)
-        return prev.map((i) => (i.productId === item.productId ? { ...i, quantity: nextQty, stock: item.stock } : i))
+        const nextQty = Math.min(existing.quantity + quantity, MAX_QUANTITY_PER_LINE)
+        return prev.map((i) => (i.productId === item.productId ? { ...i, quantity: nextQty } : i))
       }
-      return [...prev, { ...item, quantity: Math.min(quantity, item.stock) }]
+      return [...prev, { ...item, quantity: Math.min(quantity, MAX_QUANTITY_PER_LINE) }]
     })
-    setIsOpen(true)
+
+    // Presentation only — what goes in the bag is decided above and lands on
+    // this tick, so the count in the header and bottom nav updates immediately.
+    // The drawer is a full-screen sheet on a phone, so it waits for the
+    // add-to-bag flight to reach the bag first; with reduced motion there is no
+    // flight and the delay is zero, i.e. the original behaviour.
+    const delay = addToCartRevealDelay()
+    if (delay === 0) setIsOpen(true)
+    else window.setTimeout(() => setIsOpen(true), delay)
   }, [])
 
   const removeItem = useCallback((productId: number) => {
@@ -68,7 +95,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) =>
       prev.flatMap((i) => {
         if (i.productId !== productId) return [i]
-        const q = Math.max(0, Math.min(quantity, i.stock))
+        const q = Math.max(0, Math.min(quantity, MAX_QUANTITY_PER_LINE))
         return q === 0 ? [] : [{ ...i, quantity: q }]
       }),
     )

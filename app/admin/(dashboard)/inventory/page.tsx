@@ -3,7 +3,7 @@ import { products } from "@/lib/db/schema"
 import { asc } from "drizzle-orm"
 import { InventoryTable } from "@/components/admin/inventory-table"
 
-export const metadata = { title: "Inventory — MAGICA Back Office" }
+export const metadata = { title: "Inventory — Premium Brand Trading Back Office" }
 
 export default async function AdminInventoryPage() {
   const list = await db.select().from(products).orderBy(asc(products.name))

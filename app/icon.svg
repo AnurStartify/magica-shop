@@ -1,0 +1,18 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!--
+    Tab icon — PLACEHOLDER.
+
+    Not the company mark. The real PBT seal is a black disc inside a metallic
+    gold ring and exists only as a raster screenshot; at 32px none of its ring
+    type would resolve anyway. This is the house palette reduced to its two
+    colours — obsidian ground, gold monogram — so the tab reads as Premium
+    Brand Trading rather than as the framework default.
+
+    Replace with a flat single-colour cut of the real seal when the vector
+    artwork arrives.
+  -->
+  <rect width="64" height="64" rx="14" fill="#101014" />
+  <circle cx="32" cy="32" r="23" stroke="#c9a227" stroke-opacity="0.5" stroke-width="1.5" />
+  <text x="32" y="38" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif"
+        font-size="17" letter-spacing="1.6" fill="#c9a227">PBT</text>
+</svg>

@@ -1,36 +1,84 @@
-import Link from "next/link"
-import Image from "next/image"
-import type { Product } from "@/lib/db/schema"
-import { formatPrice } from "@/lib/format"
+"use client"
 
-export function ProductCard({ product }: { product: Product }) {
-  const soldOut = product.stock === 0
+import Link from "next/link"
+
+import type { PublicProduct } from "@/lib/products"
+import { brandForCollection } from "@/lib/brands"
+import { ProductFrame } from "./product-frame"
+import { useMoney, useT } from "./preferences-provider"
+
+/**
+ * Product tile.
+ *
+ * The most restrained component on the site, on purpose.
+ *
+ *   ground   alabaster, a champagne hairline, a 5px radius. No arch, no
+ *            collection tint, no pattern. The photograph is the card.
+ *   crop     a single 4:5 at every breakpoint, so a €28 ornament and a €300
+ *            heirloom sit at one optical scale. That consistency is the
+ *            strongest "curated" signal available, and it is the reason the
+ *            decoration had to go rather than be toned down.
+ *   brand    printed on every tile. This is the hierarchy made visible at the
+ *            merchandising level, and it is what stops the site collapsing back
+ *            into "Premium Brand Trading = EGAN" the moment brand two arrives.
+ *   name     clamped to two lines WITH the space for two reserved, so the price
+ *            lands on the same baseline in every column once real product names
+ *            arrive. A ragged price row is the most reliable tell of an
+ *            uncurated shop.
+ *   badge    one maximum, and only Out of stock — a soft bar across the foot of
+ *            the picture rather than a coloured pill. Never a quantity.
+ */
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: PublicProduct
+  priority?: boolean
+}) {
+  const soldOut = !product.inStock
+  const brand = brandForCollection(product.collection)
+  const { money } = useMoney()
+  const t = useT()
 
   return (
-    <Link href={`/products/${product.slug}`} className="group flex flex-col">
-      <div className="relative transition-transform duration-500 ease-out group-hover:-translate-y-2">
-        <div className="arch relative aspect-[4/5] overflow-hidden border border-border bg-card shadow-sm transition-shadow duration-500 group-hover:shadow-xl">
-          <Image
-            src={product.imageUrl || "/placeholder.svg"}
-            alt={product.name}
-            fill
-            sizes="(max-width: 768px) 50vw, 25vw"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-          />
-          {soldOut && (
-            <span className="absolute left-3 top-3 rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
-              Sold Out
-            </span>
-          )}
-        </div>
-      </div>
+    <Link
+      href={`/products/${product.slug}`}
+      className="group flex flex-col focus-visible:outline-none"
+      data-reveal="tile"
+    >
+      <ProductFrame
+        src={product.imageUrl}
+        alt={product.name}
+        priority={priority}
+        sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 23vw"
+        shape="plain"
+        mat="none"
+        tint="bg-card"
+        edge="border-border"
+        ratio="aspect-[4/5]"
+        // The lift shadow reads from a token with the neutral value as its
+        // fallback, so a surface can tint every cast shadow on the page
+        // without this component knowing about it.
+        className="transition-[transform,box-shadow] duration-500 ease-out group-hover:-translate-y-1 group-hover:shadow-[0_18px_40px_-24px_var(--shadow-lift,rgba(16,16,20,0.28))] group-focus-visible:ring-2 group-focus-visible:ring-accent group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-background"
+        mediaClassName="transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+      >
+        {soldOut && (
+          <span className="absolute inset-x-0 bottom-0 bg-card/93 py-1.5 text-center text-[0.5625rem] font-medium uppercase tracking-[0.18em] text-muted-foreground backdrop-blur-sm">
+            {t("product.soldOutBadge")}
+          </span>
+        )}
+      </ProductFrame>
 
-      <p className="mt-3.5 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{product.collection}</p>
-      <h3 className="mt-1 font-serif text-lg leading-tight text-pretty transition-colors group-hover:text-primary">
+      {brand && (
+        <span className="mt-3.5 text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-gold-ink">
+          {brand.name}
+        </span>
+      )}
+      <h3 className="mt-1.5 line-clamp-2 min-h-[2.6em] text-pretty font-serif text-lead font-normal leading-[1.3] transition-colors group-hover:text-gold-ink">
         {product.name}
       </h3>
-      <p className="mt-1 font-serif text-[1.05rem] font-medium tabular-nums text-foreground">
-        {formatPrice(product.priceCents)}
+      <p className="mt-1 font-serif text-lead font-medium tabular-nums">
+        {money(product.priceCents)}
       </p>
     </Link>
   )

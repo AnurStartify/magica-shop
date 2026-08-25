@@ -95,8 +95,13 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
 
   for (const product of rows) {
     const qty = cleanItems.get(product.id)!
+    // Availability, never the number: the exact quantity is internal, so the
+    // customer is told what to do rather than how much is on the shelf.
     if (product.stock < qty)
-      return { ok: false, error: `Only ${product.stock} of "${product.name}" left in stock.` }
+      return {
+        ok: false,
+        error: `"${product.name}" is no longer available in that quantity. Please reduce it and try again.`,
+      }
     subtotalCents += product.priceCents * qty
     lineRecords.push({
       productId: product.id,
@@ -106,22 +111,23 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     })
   }
 
-  // Delivery is charged on the product subtotal (promo does NOT change the threshold).
-  const shippingCents = calcShippingCents(region, subtotalCents)
-
-  // --- Promo (re-validated server-side) — discounts the DELIVERY fee, not the goods ---
+  // --- Promo (re-validated server-side) — % off the product subtotal ---
   let discountCents = 0
   let appliedCode: string | null = null
   if (input.promoCode?.trim()) {
     const promo = await validatePromoCode(input.promoCode)
     if (promo.ok) {
-      // % off delivery. If delivery is already free, there's nothing to discount.
-      discountCents = Math.round((shippingCents * promo.percentOff) / 100)
+      discountCents = Math.round((subtotalCents * promo.percentOff) / 100)
       appliedCode = promo.code
     }
   }
 
-  const totalCents = subtotalCents + shippingCents - discountCents
+  // Delivery is charged on the discounted subtotal, mirroring the checkout form
+  // so the total quoted to the customer is always the total actually charged.
+  const discountedSubtotal = subtotalCents - discountCents
+  const shippingCents = calcShippingCents(region, discountedSubtotal)
+
+  const totalCents = discountedSubtotal + shippingCents
 
   // --- Persist order + items, decrement stock guarded by availability ---
   const orderNumber = generateOrderNumber()

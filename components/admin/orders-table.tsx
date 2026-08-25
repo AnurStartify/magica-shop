@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { formatEur } from "@/lib/format"
-import { getRegion } from "@/lib/shipping"
+import { regionLabel } from "@/lib/shipping"
 import { ORDER_STATUSES } from "@/lib/order-status"
 import { updateOrderStatus } from "@/app/actions/admin"
 import type { Order } from "@/lib/db/schema"
@@ -46,7 +46,7 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
   return (
     <div className="flex flex-col gap-3">
       {orders.map((o) => {
-        const region = getRegion(o.region)
+        const region = regionLabel(o.region)
         return (
           <div
             key={o.id}
@@ -67,7 +67,7 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
                 {o.customerName} · <span className="text-muted-foreground">{o.customerEmail}</span>
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {region?.label ?? o.region} · {o.city}, {o.country}
+                {region} · {o.city}, {o.country}
                 {o.promoCode ? ` · ${o.promoCode}` : ""}
               </p>
             </div>

@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { COMPANY } from "@/lib/brands"
 
 export function AdminAuthForm() {
   const router = useRouter()
@@ -39,10 +40,15 @@ export function AdminAuthForm() {
     <main className="admin-surface flex min-h-svh items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-8 shadow-[0_30px_60px_-40px_rgba(23,27,46,0.6)]">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="flex size-11 items-center justify-center rounded-full bg-accent/15 text-accent-foreground">
-            <Sparkle className="size-5 fill-accent text-accent" />
+          <span className="flex size-11 items-center justify-center rounded-full bg-accent/15 text-gold-ink">
+            <Sparkle className="size-5 text-accent" />
           </span>
-          <h1 className="mt-4 font-serif text-2xl font-medium tracking-[0.14em]">MAGICA</h1>
+          {/* The company mark, not a hard-coded placeholder name — the client's
+              own staff should not log in to a back office branded with an
+              invented brand. */}
+          <h1 className="mt-4 font-serif text-subhead font-medium tracking-[0.09em]">
+            {COMPANY.name}
+          </h1>
           <p className="mt-1 text-xs uppercase tracking-[0.2em] text-muted-foreground">Back office</p>
           <p className="mt-3 text-sm text-muted-foreground">
             {isSignUp ? "Create your staff account" : "Sign in to manage the store"}
