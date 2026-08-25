@@ -73,7 +73,7 @@ export default async function CompanyPage() {
         </h2>
       </section>
 
-      <BrandRow products={all} counts={counts} heading={false} />
+      <BrandRow products={all} counts={counts} heading={false} bandClassName="night-deep" />
 
       <div className="mx-auto mt-7 max-w-6xl px-5 md:mt-9 md:px-8">
         <Link

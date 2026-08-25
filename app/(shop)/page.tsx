@@ -9,6 +9,14 @@ import { Glint } from "@/components/shop/glint"
 import { getAllProducts, getFeaturedProducts, summariseCollections } from "@/lib/products"
 import { brandForCollection, collectionHref, getBrands, primaryBrand } from "@/lib/brands"
 import { accentVars, featuredWorlds, heroWorld } from "@/lib/worlds"
+import { byEditorialScale, editorialScale } from "@/lib/product-art"
+import {
+  editorialImage,
+  frameProps,
+  previewCollection,
+  previewInContext,
+  previewProduct,
+} from "@/lib/preview-imagery"
 import { getShopContext } from "@/lib/i18n/server"
 import { cheapestShippingCents } from "@/lib/shipping"
 import { cn } from "@/lib/utils"
@@ -20,22 +28,39 @@ export const dynamic = "force-dynamic"
 /**
  * The home page.
  *
- *   1  Hero          a WORLD, not the company
- *   2  The house     the seal and the brands it endorses
- *   3  Selected      a curated shelf, then a quieter route to the rest
- *   4  Collections   the featured worlds, with the full index one link away
- *   5  Delivery      a hairline row
+ *   1  Hero                 a WORLD, not the company
+ *   2  The house            the seal and the brands it endorses
+ *   3  Selected             a curated shelf, then a quieter route to the rest
+ *   4  Collection in focus  one world's picture and name, then its own pieces
+ *   5  Collections          the featured worlds, the full index one link away
+ *   6  Atmosphere           one full-bleed room, carrying no type
+ *   7  Delivery             a hairline row
  *
- * The hero leads with a collection because the first thing a visitor meets
- * should be somewhere to GO rather than a description of a business — an
- * org-chart statement above the fold is what made the page read corporate. The
- * company relationship is not lost, it simply sits one section lower, where the
- * seal and the brand plate say it properly.
+ * STORY -> WORLD -> COLLECTION -> PRODUCT. The page is ordered so a visitor is
+ * shown somewhere to GO before they are shown anything to buy: the hero leads
+ * with a collection rather than with a description of a business, because an
+ * org-chart statement above the fold is what made this page read corporate. The
+ * company relationship is not lost — it sits one section lower, where the seal
+ * and the brand plate say it properly.
  *
- * No copy, product, price or photograph is invented anywhere on this page.
- * Every string is a dictionary key that exists in both languages, every image
- * is a catalogue row, and the hero's collection description stays absent until
- * the client writes one — see `World.storyKey` in lib/worlds.ts.
+ * Sections 4 and 6 are the ones that turn a banner-plus-grids page into an
+ * editorial one. Four answers "why should I care about this collection?" before
+ * "how much is it?", by putting a collection's picture and its products
+ * together rather than treating them as alternatives. Six is a room with no
+ * type on it at all, low on the page, because the brief's own instruction is
+ * that photography carries the children's feeling — so a slot exists to let it.
+ *
+ * No copy, product or price is invented anywhere on this page. Every string is
+ * a dictionary key that exists in both languages, every product is a catalogue
+ * row at its real price linking to its real page, and the hero's collection
+ * description stays absent until the client writes one — see `World.storyKey`
+ * in lib/worlds.ts.
+ *
+ * The PHOTOGRAPHY, and only the photography, is currently borrowed: the four
+ * editorial slots and the product frames render reference comps through
+ * lib/preview-imagery.ts. Every one of them resolves against a real catalogue
+ * row, so switching that module off returns the page to the catalogue's own
+ * images with no layout change. Read its header before deploying anything.
  */
 export default async function HomePage() {
   const [featured, all, { t, money }] = await Promise.all([
@@ -51,14 +76,44 @@ export default async function HomePage() {
   // world, preferring a featured one so the shelf and the hero agree.
   const world = heroWorld()
   const inWorld = world ? all.filter((p) => p.collection === world.collection) : []
+  //
+  // Chosen through the curated editorial table, not by featured-ness alone: at
+  // 56vw a licensed product stops being merchandise and becomes a motif, and
+  // three of the six images carry a character, a castle or an ears silhouette.
+  // "lead" images are the ones verified clear of all of that.
+  const ranked = byEditorialScale(inWorld.length ? inWorld : all)
   const heroProduct =
-    inWorld.find((p) => featured.some((f) => f.id === p.id)) ?? inWorld[0] ?? all[0]
+    ranked.find(
+      (p) => featured.some((f) => f.id === p.id) && editorialScale(p.imageUrl) === "lead",
+    ) ??
+    ranked[0] ??
+    all[0]
 
   // -------------------------------------------------------------- selected
   // Curated, from the existing `featured` flag — the back office already edits
   // it, and no schema change is involved. Everything else falls to the quieter
   // shelf beneath, capped so the page does not grow with the catalogue.
-  const selected = featured.slice(0, 4)
+  //
+  // THE SCENE SLOT IS EDITORIAL, NOT MERCHANDISING.
+  //
+  // It is the one picture carrying the section, so it may only use an image
+  // explicitly cleared for lead scale — see the EDITORIAL table in
+  // lib/product-art. None of the featured products is lead-marked (three carry
+  // a character, a castle or an ears silhouette, and the fourth carries castle
+  // line-art), so the slot is filled from the lead-eligible pool instead, minus
+  // whatever the hero already used. It is still a real product at a real price
+  // linking to its real page — only the choice of picture is editorial.
+  //
+  // If nothing is lead-eligible the scene is simply skipped and the shelf falls
+  // back to a uniform four-up. A composition is never worth promoting an image
+  // past the guard.
+  const sceneProduct = all.find(
+    (p) => editorialScale(p.imageUrl) === "lead" && p.id !== heroProduct?.id,
+  )
+  const plates = featured
+    .filter((p) => p.id !== sceneProduct?.id)
+    .slice(0, sceneProduct ? 3 : 4)
+  const selected = sceneProduct ? [sceneProduct, ...plates] : plates
   const more = all.filter((p) => !selected.some((s) => s.id === p.id)).slice(0, 4)
 
   // ------------------------------------------------------------- the worlds
@@ -66,6 +121,35 @@ export default async function HomePage() {
   const allCollections = summariseCollections(all)
   const leadCollections = allCollections.filter((c) => featuredNames.has(c.name.toLowerCase()))
   const collections = leadCollections.length > 0 ? leadCollections : allCollections.slice(0, 3)
+
+  // The hero's discovery strip. Siblings from this world first, topped up from
+  // the rest of EGAN's shelf — every world currently holds only two pieces, and
+  // a single 48px square floating under the CTA reads as an artefact rather
+  // than as the border of small things the composition needs. Three or nothing.
+  const discovery = [
+    ...inWorld.filter((p) => p.id !== heroProduct?.id),
+    ...all.filter((p) => p.id !== heroProduct?.id && p.collection !== world?.collection),
+  ].slice(0, 3)
+
+  // ------------------------------------------------------------- editorial
+  // The four picture slots, each resolved against a real catalogue row so the
+  // page survives the prototype imagery being switched off. See the header of
+  // lib/preview-imagery.ts: the comps are borrowed, gitignored, and must not
+  // reach production — which means the layout may not depend on them.
+  //
+  // `atmosphere` is resolved WITHOUT a fallback on purpose. It is a photograph
+  // of a room and the catalogue holds no rooms, so its section is gated on it
+  // instead: a full-bleed 21:9 band with nothing in it is worse than no band.
+  const heroArt = editorialImage("hero", heroProduct)
+  const sceneArt = editorialImage("scene", sceneProduct)
+  const atmosphereArt = editorialImage("atmosphere")
+
+  // COLLECTION IN FOCUS — the hero world's own pieces, for the story block.
+  const focusWorld = world
+  const focusProducts = focusWorld
+    ? all.filter((p) => p.collection === focusWorld.collection)
+    : []
+  const focusArt = editorialImage("focus", focusProducts[0])
 
   const counts: Record<string, number> = {}
   for (const b of getBrands()) counts[b.id] = 0
@@ -87,8 +171,17 @@ export default async function HomePage() {
           square, because a crisp edge reads gallery and a soft one reads app. */}
       <section
         style={world ? accentVars(world.collection) : undefined}
-        className="grid items-center gap-9 pb-16 pt-2 md:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] md:gap-0 md:pb-28 md:pt-6 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]"
+        className="relative isolate grid items-center gap-9 pb-16 pt-2 md:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] md:gap-0 md:pb-28 md:pt-6 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]"
       >
+        {/* THE SKY. Ivory stops being paper and gains a top and a bottom: a warm
+            glow rising from below the fold and a cool weight upper-LEFT, where
+            the lamp is in all six catalogue photographs. Nobody identifies it;
+            everybody feels the page has a horizon. The negative inset is held by
+            the shell's overflow-x-clip. */}
+        <span
+          aria-hidden
+          className="sky-day pointer-events-none absolute inset-x-[-50vw] -top-[var(--header-h)] bottom-0 -z-10"
+        />
         {/* On a phone the picture leads — it is the loudest thing the page has. */}
         <div className="relative order-first px-5 md:order-last md:pl-10 md:pr-0">
           {/* The bloom, carrying this world's own light. Painted first and the
@@ -98,27 +191,37 @@ export default async function HomePage() {
             aria-hidden
             className="bloom-lavender pointer-events-none absolute -bottom-14 -left-14 -top-10 right-0 blur-2xl md:-bottom-28 md:-left-40 md:-top-16"
           />
-          {heroProduct && (
+          {heroArt && (
             <Link
-              href={`/products/${heroProduct.slug}`}
-              aria-label={heroProduct.name}
+              href={world ? collectionHref(world.collection) : "/products"}
+              aria-label={world ? world.collection : t("nav.products")}
               className="relative block"
             >
               <ProductFrame
-                src={heroProduct.imageUrl}
-                alt={heroProduct.name}
+                src={heroArt.src}
+                alt=""
                 priority
                 sizes="(max-width: 767px) 92vw, 56vw"
                 shape="plain"
                 mat="none"
                 tint="bg-card"
                 edge="border-border"
+                fit={heroArt.fit}
                 // 4:5 on a phone, square from md. Measured against a 4:5 desktop
                 // variant at 1280x800: square ends the hero at 778px, entirely
                 // above the fold, where 4:5 runs to 947px and crops the
                 // merchandise harder for no compositional gain.
+                // THE CENTRAL MOVE, and it is a deletion. These photographs are
+                // objects standing in real rooms; the focal crop zooms 1.06–1.40
+                // into each to make the subject fill a plate, which deletes the
+                // surface it stands on, its own photographed cast shadow and the
+                // air above it. That is precisely why the hero read as a plate
+                // rather than a place. "room" leaves the picture alone — and it
+                // is already the correct setting for the client's incoming
+                // lifestyle photography, with no further change needed here.
+                crop={heroArt.crop}
                 ratio="aspect-[4/5] md:aspect-square"
-                className="reveal shadow-[0_30px_70px_-40px_var(--shadow-hero)]"
+                className="reveal shadow-[0_2px_2px_-1px_color-mix(in_oklab,var(--shadow-hero)_70%,transparent),0_30px_70px_-40px_var(--shadow-hero)]"
                 mediaClassName="float"
               />
             </Link>
@@ -153,16 +256,6 @@ export default async function HomePage() {
                 </p>
               )}
 
-              {/* A fact, not a claim: the live count of pieces in this world.
-                  It also gives the column a third element while the description
-                  slot is empty — without it a one-word collection name leaves
-                  the type side of the hero looking unfinished. */}
-              {inWorld.length > 0 && (
-                <p className="mt-5 text-eyebrow font-medium uppercase tracking-[0.2em] text-muted-foreground tabular-nums">
-                  {inWorld.length} {t(inWorld.length === 1 ? "common.piece" : "common.pieces")}
-                </p>
-              )}
-
               <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Link
                   href={collectionHref(world.collection)}
@@ -178,6 +271,53 @@ export default async function HomePage() {
                   {t("nav.products")}
                 </Link>
               </div>
+
+              {/* DISCOVERY, stated as a fact rather than as a sentence — no copy
+                  may be written, so this says "there is more in here than you can
+                  see" using only pictures that already exist and routes that
+                  already work.
+
+                  It is also the pacing of a picture book: one enormous object,
+                  then a border of very small ones. Forty pixels against a 56vw
+                  hero is roughly 14:1. No rotation on any of them — a tilted
+                  photograph is scrapbook language and is the one gesture a
+                  viewer can point at. */}
+              {discovery.length >= 2 && (
+                <div className="mt-11 flex items-center gap-3">
+                  {/* The count, moved out of the storytelling slot. Under the
+                      world's name it read as inventory; beside the pieces it
+                      reads as "here is what is inside" — the same fact, doing
+                      the opposite job. */}
+                  {inWorld.length > 0 && (
+                    <span className="mr-1 text-eyebrow font-medium uppercase tracking-[0.2em] text-muted-foreground tabular-nums">
+                      {/* With its noun. Set bare it renders as a lone "2" beside
+                          three thumbnails, which reads as a stray digit rather
+                          than as a count of anything. */}
+                      {t("home.brands.pieces", { count: String(inWorld.length) })}
+                    </span>
+                  )}
+                  {discovery.map((p) => (
+                    <Link
+                      key={p.id}
+                      href={`/products/${p.slug}`}
+                      aria-label={p.name}
+                      className="group"
+                    >
+                      <ProductFrame
+                        {...frameProps(p)}
+                        alt=""
+                        sizes="48px"
+                        shape="plain"
+                        mat="none"
+                        ratio="aspect-square"
+                        tint="bg-card"
+                        edge="border-border"
+                        className="w-12 opacity-75 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             /* No world configured — fall back to the company statement rather
@@ -204,13 +344,21 @@ export default async function HomePage() {
           The company relationship, one section below the hero: the seal, then
           the brands it endorses. Moving the hero to a world did not cost this —
           it gave it a section of its own instead of an above-the-fold headline. */}
-      <div className="relative isolate">
+      {/* `dusk` fades the ivory into the plum above and below the band, so the
+          two grounds meet as a horizon rather than as an edge. */}
+      <div className="dusk relative isolate">
         <span
           aria-hidden
           className="bloom-lavender pointer-events-none absolute left-1/2 top-0 h-52 w-72 -translate-x-1/2 blur-2xl md:h-60 md:w-96"
         />
         <div className="relative">
-          <BrandRow products={all} counts={counts} bandClassName="night" />
+          <BrandRow
+            products={all}
+            counts={counts}
+            night
+            bandClassName="night-deep"
+            imageFor={(p) => previewInContext(p.slug)}
+          />
         </div>
       </div>
 
@@ -221,8 +369,16 @@ export default async function HomePage() {
           the choosing already happens in the back office, through the existing
           `featured` flag. Three across at most, so each piece has room. */}
       {selected.length > 0 && (
-        <section className="mx-auto max-w-6xl px-5 pb-section md:px-8 md:pb-section-lg">
-          <div className="flex items-end justify-between gap-4">
+        <section className="relative isolate px-5 pb-section md:px-8 md:pb-section-lg">
+          {/* The shelf was landing on flat ivory between two atmospheric
+              sections, which is what made the middle of the page revert to a
+              catalogue. One low gold glow — warmth, no accent, nothing behind a
+              product. */}
+          <span
+            aria-hidden
+            className="sky-warm pointer-events-none absolute inset-x-[-50vw] inset-y-0 -z-10"
+          />
+          <div className="mx-auto flex max-w-6xl items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="eyebrow">{t("home.featured.eyebrow")}</p>
               <h2 className="mt-3 font-serif text-h3 font-normal md:text-h2">
@@ -238,15 +394,37 @@ export default async function HomePage() {
             </Link>
           </div>
 
+          {/* ONE SCENE, THREE PLATES.
+
+              A uniform grid of identically cropped 4:5 plates is a stock list,
+              and it was the most catalogue-like thing on the page — sitting
+              right in the middle of it. The lead piece now runs landscape at
+              double width with the focal crop switched OFF, so the surface it
+              stands on and the air around it survive: the same discovery that
+              transformed the hero, applied where the merchandise actually is.
+
+              The other three stay exactly as approved — neutral, one optical
+              scale, comparable prices. A grid of scenes would have no rhythm; a
+              grid of plates with one scene in it is a spread. */}
           <div
             className={cn(
-              "mt-8 grid grid-cols-2 gap-x-5 gap-y-12 md:mt-14 md:gap-x-10",
-              selected.length >= 4 ? "md:grid-cols-4" : "md:grid-cols-3",
+              "mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-x-5 gap-y-12 md:mt-14 md:gap-x-10",
+              !sceneProduct && selected.length >= 4 ? "md:grid-cols-4" : "md:grid-cols-3",
             )}
           >
-            {selected.map((product, i) => (
-              <ProductCard key={product.id} product={product} priority={i < 2} />
-            ))}
+            {selected.map((product, i) => {
+              const isScene = Boolean(sceneProduct) && i === 0
+              return (
+                <div key={product.id} className={cn(isScene && "col-span-2 md:row-span-1")}>
+                  <ProductCard
+                    product={product}
+                    priority={i < 2}
+                    scene={isScene}
+                    image={isScene ? sceneArt : previewProduct(product.slug)}
+                  />
+                </div>
+              )
+            })}
           </div>
 
           {/* ------------------------------------------------ the quieter route
@@ -255,7 +433,7 @@ export default async function HomePage() {
               heading, tighter columns, and the catalogue one tap away. The
               hierarchy is the merchandising. */}
           {more.length > 0 && (
-            <div className="mt-16 border-t border-border pt-9 md:mt-24 md:pt-12">
+            <div className="mx-auto mt-16 max-w-6xl border-t border-border pt-9 md:mt-24 md:pt-12">
               <p className="text-eyebrow font-medium uppercase tracking-[0.2em] text-muted-foreground">
                 {t("home.more.title", { brand: brand?.name ?? "" })}
               </p>
@@ -270,19 +448,88 @@ export default async function HomePage() {
                     key={product.id}
                     className="w-[calc(50%-0.625rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]"
                   >
-                    <ProductCard product={product} />
+                    <ProductCard product={product} image={previewProduct(product.slug)} />
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          <Link
-            href="/products"
-            className="mt-10 flex h-12 items-center justify-center rounded-full border border-border text-eyebrow font-medium uppercase tracking-[0.16em] text-foreground transition-colors hover:bg-secondary/50 md:mt-12 md:w-fit md:px-8"
-          >
-            {t("home.featured.all")}
-          </Link>
+          <div className="mx-auto max-w-6xl">
+            <Link
+              href="/products"
+              className="mt-10 flex h-12 items-center justify-center rounded-full border border-border text-eyebrow font-medium uppercase tracking-[0.16em] text-foreground transition-colors hover:bg-secondary/50 md:mt-12 md:w-fit md:px-8"
+            >
+              {t("home.featured.all")}
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* ================================================== COLLECTION IN FOCUS
+
+          The reference site's strongest structural move, and the one thing our
+          rhythm was missing: a collection is introduced by a PICTURE and a NAME,
+          and its products follow immediately underneath. Narrative and
+          merchandising as a couple rather than as alternatives — it answers
+          "why should I care about this collection?" before "how much is it?".
+
+          No copy is invented. The story paragraph renders only when the client
+          fills in this world's storyKey; until then the photograph carries it. */}
+      {focusWorld && focusProducts.length > 0 && (
+        <section className="relative isolate pb-section md:pb-section-lg" data-reveal>
+          <div className="mx-auto max-w-6xl px-5 md:px-8">
+            <div className="hairline" aria-hidden />
+          </div>
+
+          <div className="mx-auto mt-12 grid max-w-6xl gap-8 px-5 md:mt-16 md:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] md:items-center md:gap-14 md:px-8">
+            <ProductFrame
+              src={focusArt?.src ?? focusProducts[0].imageUrl}
+              alt=""
+              sizes="(max-width: 767px) 92vw, 55vw"
+              shape="plain"
+              mat="none"
+              ratio="aspect-[4/3] md:aspect-[5/4]"
+              fit={focusArt?.fit}
+              crop={focusArt?.crop ?? "product"}
+              edge="border-border"
+              className="shadow-[0_28px_64px_-40px_var(--shadow-hero)]"
+            />
+
+            <div>
+              <p className="eyebrow eyebrow-rule">{t("home.collections.eyebrow")}</p>
+              <h2 className="mt-4 text-balance font-serif text-h2 font-normal leading-[1.04] md:text-[3rem]">
+                {focusWorld.collection}
+              </h2>
+
+              {/* CLIENT COPY SLOT — nothing is written on their behalf. */}
+              {focusWorld.storyKey && (
+                <p className="mt-5 max-w-[36ch] text-body leading-relaxed text-muted-foreground">
+                  {t(focusWorld.storyKey)}
+                </p>
+              )}
+
+              <Link
+                href={collectionHref(focusWorld.collection)}
+                data-gold-link
+                className="mt-7 inline-flex items-center gap-2 text-eyebrow font-medium uppercase tracking-[0.16em] text-gold-ink underline decoration-accent decoration-1 underline-offset-[7px] transition-colors"
+              >
+                {t("home.hero.cta")}
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+            </div>
+          </div>
+
+          {/* …and its products, immediately. This adjacency IS the idea. */}
+          <div className="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-x-5 gap-y-10 px-5 md:mt-16 md:grid-cols-4 md:gap-x-8 md:px-8">
+            {focusProducts.slice(0, 4).map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                image={previewProduct(product.slug)}
+              />
+            ))}
+          </div>
         </section>
       )}
 
@@ -296,10 +543,24 @@ export default async function HomePage() {
       {collections.length > 0 && (
         <section
           id="collections"
-          className="mx-auto max-w-6xl scroll-mt-[calc(var(--header-h)+1rem)] px-5 py-section md:px-8 md:py-section-lg"
+          // NO plum ground here, and the reason is measured rather than a
+          // preference: tinting this section's ivory darkens the ground behind
+          // its own type. At 3% the gold link and the piece counts fall below
+          // WCAG AA (4.45:1 and 4.62:1 against a 4.5 floor); at 2% they pass but
+          // the wash is imperceptible. There is no strength at which it is both
+          // visible and accessible, so the section keeps the clean ivory and the
+          // lit doorways carry the atmosphere on their own.
+          className="relative isolate scroll-mt-[calc(var(--header-h)+1rem)] px-5 py-section md:px-8 md:py-section-lg"
           data-reveal
         >
-          <div className="flex items-end justify-between gap-4">
+          {/* DAWN. The mirror of the hero's sky: light re-entering from above
+              after the night. Day, night, dawn — the visitor has travelled
+              somewhere, without a word of copy. */}
+          <span
+            aria-hidden
+            className="sky-dawn pointer-events-none absolute inset-x-[-50vw] inset-y-0 -z-10"
+          />
+          <div className="mx-auto flex max-w-6xl items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="eyebrow eyebrow-rule">
                 {t("home.collections.eyebrow")}
@@ -319,18 +580,48 @@ export default async function HomePage() {
           </div>
 
           <CollectionTiles
-            className="mt-8 md:mt-14"
+            variant="worlds"
+            imageFor={previewCollection}
+            className="mx-auto mt-8 max-w-6xl md:mt-14"
             collections={collections}
             countLabel={(n) => `${n} ${t(n === 1 ? "common.piece" : "common.pieces")}`}
           />
 
           <Link
             href="/collections"
-            className="mt-10 flex h-12 items-center justify-center rounded-full border border-border text-eyebrow font-medium uppercase tracking-[0.16em] text-foreground transition-colors hover:bg-secondary/50 sm:hidden"
+            className="mx-auto mt-10 flex h-12 max-w-6xl items-center justify-center rounded-full border border-border text-eyebrow font-medium uppercase tracking-[0.16em] text-foreground transition-colors hover:bg-secondary/50 sm:hidden"
           >
             {t("home.collections.link")}
           </Link>
         </section>
+      )}
+
+      {/* =========================================================== ATMOSPHERE
+
+          One full-bleed photograph of a real room, low on the page, carrying no
+          type at all. The brief's own instruction is that photography carries
+          the children's feeling — so this slot exists to let it, and setting
+          type over an image we have not art-directed would be a gamble for no
+          gain. When the client's own lifestyle photography arrives it replaces
+          the src and nothing else moves. */}
+      {atmosphereArt && (
+      <section className="relative mb-section w-full overflow-hidden md:mb-section-lg" data-reveal>
+        <span
+          aria-hidden
+          className="bloom-lavender pointer-events-none absolute -inset-x-10 -top-16 h-40 blur-3xl"
+        />
+        <ProductFrame
+          src={atmosphereArt.src}
+          alt=""
+          sizes="100vw"
+          shape="plain"
+          mat="none"
+          ratio="aspect-[4/5] sm:aspect-[16/9] lg:aspect-[21/9]"
+          fit={atmosphereArt.fit}
+          crop="room"
+          className="relative !rounded-none"
+        />
+      </section>
       )}
 
       {/* ============================================================ DELIVERY

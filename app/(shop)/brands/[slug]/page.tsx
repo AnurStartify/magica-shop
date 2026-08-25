@@ -41,7 +41,10 @@ export default async function BrandPage({ params }: { params: Promise<{ slug: st
   return (
     <div className="pb-section md:pb-section-lg">
       {/* -------------------------------------------------------------- Header */}
-      <section className="border-b border-border bg-primary text-primary-foreground">
+      {/* night-deep, not a bare surface: see app/globals.css. The masthead is
+          now plum rather than obsidian, and a coloured ground with no light in
+          it reads as a panel someone tinted. */}
+      <section className="night-deep border-b border-border bg-surface-dark text-primary-foreground">
         <div className="mx-auto max-w-6xl px-5 py-10 md:px-8 md:py-16">
           <Link
             href="/brands"

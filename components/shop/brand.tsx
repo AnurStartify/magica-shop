@@ -1,4 +1,5 @@
 import { COMPANY } from "@/lib/brands"
+import { PbtSeal } from "./pbt-seal"
 import { cn } from "@/lib/utils"
 
 /**
@@ -47,56 +48,46 @@ export function Wordmark({
 }
 
 /**
- * PLACEMENT STAND-IN FOR THE PBT SEAL.
+ * The company seal.
  *
- * This is NOT the client's logo and is not an attempt at one. The real mark
- * exists only as a raster screenshot at the moment, which will not hold at the
- * sizes it is used at here.
+ * This is now the CLIENT'S OWN MARK — components/shop/pbt-seal.tsx renders the
+ * traced vector, not the wireframe ring that stood here while the artwork was a
+ * screenshot. The signature is unchanged on purpose: the reserved area, the
+ * diameters and the clear space were signed off around the stand-in, so the
+ * real mark drops into exactly the space that was held for it and nothing in
+ * the footer or the brand band has to move.
  *
- * What this IS is the reserved area: the exact diameter, the exact clear space
- * and the exact ground the mark will sit on, so the composition can be signed
- * off before the artwork arrives. It draws a hairline ring and the monogram in
- * the house serif and nothing else — no laurels, no ring type, no bevel — so it
- * reads as a wireframe element rather than as a redesign.
+ * The `tone` prop names THE GROUND, not the ink:
+ *   "light"  an ivory ground   -> the metallic gold cut
+ *   "dark"   plum or obsidian  -> the champagne cut, with the seal's dark work
+ *                                painted in the surface colour so the mark is
+ *                                cut out of the panel instead of dropped on it
  *
- * When the vector arrives, drop it at `public/brand/pbt-seal.svg` and replace
- * the body of this component with an <Image>. Nothing around it has to move —
- * that is the whole point of reserving the area now.
+ * The cut is chosen by size rather than by the caller, because the decision is
+ * a property of the artwork and not of the layout: the ring type is set at ~4%
+ * of the diameter and stops resolving below about 56px. Above that the seal is
+ * shown as drawn; below it, the small-size cut.
  */
 export function Seal({
   size = 96,
+  mdSize,
   tone = "light",
   className,
 }: {
-  /** Diameter in px. 88–96 on the brand band, 112–132 in the footer. */
+  /** Diameter in px below md. 88 on the brand band, 112 in the footer. */
   size?: number
+  /** Diameter from md up. One element, sized in CSS — see the note in PbtSeal. */
+  mdSize?: number
   tone?: "light" | "dark"
   className?: string
 }) {
   return (
-    <span
-      aria-hidden="true"
-      data-seal
-      style={{ width: size, height: size }}
-      className={cn(
-        "relative grid shrink-0 place-items-center rounded-full",
-        tone === "dark"
-          ? "bg-primary ring-1 ring-accent/55"
-          : "ring-1 ring-[color-mix(in_oklab,var(--gold)_45%,transparent)]",
-        className,
-      )}
-    >
-      <span
-        style={{ width: size * 0.78, height: size * 0.78, fontSize: size * 0.26 }}
-        className={cn(
-          "grid place-items-center rounded-full font-serif font-medium tracking-[0.14em]",
-          tone === "dark"
-            ? "text-accent ring-1 ring-accent/30"
-            : "text-gold-ink ring-1 ring-[color-mix(in_oklab,var(--gold)_28%,transparent)]",
-        )}
-      >
-        PBT
-      </span>
-    </span>
+    <PbtSeal
+      size={size}
+      mdSize={mdSize}
+      tone={tone}
+      detail={size < 56 ? "compact" : "full"}
+      className={className}
+    />
   )
 }

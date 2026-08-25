@@ -450,7 +450,7 @@ const bs: Record<MessageKey, string> = {
 
   "home.featured.eyebrow": "Izdvojeno",
   "home.featured.title": "Izdvojeni proizvodi",
-  "home.more.title": "Još iz kolekcije {brand}",
+  "home.more.title": "Još od {brand}",
   "home.hero.eyebrow": "Kolekcija",
   "home.hero.cta": "Pogledaj kolekciju",
   "home.featured.all": "Prikaži sve proizvode",

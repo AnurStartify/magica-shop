@@ -4,6 +4,18 @@ import { cn } from "@/lib/utils"
 import { focalCrop, focalTransform } from "@/lib/product-art"
 
 /**
+ * An image override. Lets a surface substitute a different photograph — and,
+ * critically, a different FIT — without this component knowing where it came
+ * from. Undefined everywhere on the live site, so nothing there moves.
+ */
+export type FrameImage = {
+  src: string
+  fit?: "cover" | "contain"
+  crop?: "product" | "room"
+}
+
+
+/**
  * The one place the shop decides how a product sits inside its frame.
  *
  * Every product, collection and hero picture in the storefront renders through
@@ -49,6 +61,7 @@ export function ProductFrame({
   shape = "plain",
   mat = "thin",
   fit = "cover",
+  crop = "product",
   ratio,
   tint,
   edge,
@@ -76,6 +89,23 @@ export function ProductFrame({
   mat?: "none" | "thin" | "wide"
   /** How the photograph meets the frame. See the note above. */
   fit?: "cover" | "contain"
+  /**
+   * Which crop table applies.
+   *
+   *   "product"  the measured focal crop fills the frame with the subject.
+   *              Correct for a grid tile, and the default — nothing existing moves.
+   *   "room"     the photograph is left alone, so the surface the object stands
+   *              on, its own photographed cast shadow, the horizon and the air
+   *              above it all survive.
+   *
+   * The catalogue images are not packshots: they are objects in real rooms. The
+   * focal crop exists to rescue a subject that sits small inside its canvas, and
+   * zooming 1.06–1.40 to do that deletes the room — which is exactly what makes
+   * an editorial slot read as a plate rather than as a place. `crop="room"` is
+   * also the correct setting for the client's incoming lifestyle photography,
+   * with no further change here.
+   */
+  crop?: "product" | "room"
   /**
    * One crop at every breakpoint, e.g. "aspect-[4/5]" or
    * "aspect-[4/5] md:aspect-square".
@@ -107,7 +137,8 @@ export function ProductFrame({
   children?: React.ReactNode
 }) {
   const matClass = mat === "none" ? "" : mat === "wide" ? "p-2" : "p-1.5"
-  const transform = fit === "cover" ? focalTransform(focalCrop(src)) : undefined
+  const transform =
+    fit === "cover" && crop === "product" ? focalTransform(focalCrop(src)) : undefined
 
   return (
     <div

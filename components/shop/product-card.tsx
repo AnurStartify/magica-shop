@@ -4,7 +4,7 @@ import Link from "next/link"
 
 import type { PublicProduct } from "@/lib/products"
 import { brandForCollection } from "@/lib/brands"
-import { ProductFrame } from "./product-frame"
+import { ProductFrame, type FrameImage } from "./product-frame"
 import { useMoney, useT } from "./preferences-provider"
 
 /**
@@ -31,9 +31,24 @@ import { useMoney, useT } from "./preferences-provider"
 export function ProductCard({
   product,
   priority = false,
+  scene = false,
+  image,
 }: {
   product: PublicProduct
   priority?: boolean
+  /** Substitute photograph + fit. Undefined on the live site. */
+  image?: FrameImage
+  /**
+   * Show the piece as a SCENE rather than a plate: a landscape crop with the
+   * focal zoom switched off, so the surface it stands on, its own photographed
+   * shadow and the air around it survive.
+   *
+   * Reserved for ONE card per shelf. A grid of scenes has no rhythm and loses
+   * the single optical scale that makes a row of prices comparable; a grid of
+   * plates with one scene in it is a magazine spread. Off by default, so every
+   * existing shelf is unchanged.
+   */
+  scene?: boolean
 }) {
   const soldOut = !product.inStock
   const brand = brandForCollection(product.collection)
@@ -47,15 +62,21 @@ export function ProductCard({
       data-reveal="tile"
     >
       <ProductFrame
-        src={product.imageUrl}
+        src={image?.src ?? product.imageUrl}
         alt={product.name}
         priority={priority}
-        sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 23vw"
+        fit={image?.fit ?? "cover"}
+        sizes={
+          scene
+            ? "(max-width: 639px) 46vw, (max-width: 1023px) 62vw, 46vw"
+            : "(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 23vw"
+        }
         shape="plain"
         mat="none"
         tint="bg-card"
         edge="border-border"
-        ratio="aspect-[4/5]"
+        crop={image?.crop ?? (scene ? "room" : "product")}
+        ratio={scene ? "aspect-[4/5] md:aspect-[7/5]" : "aspect-[4/5]"}
         // The lift shadow reads from a token with the neutral value as its
         // fallback, so a surface can tint every cast shadow on the page
         // without this component knowing about it.

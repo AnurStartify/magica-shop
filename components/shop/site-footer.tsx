@@ -28,14 +28,13 @@ export async function SiteFooter() {
   const brands = getBrands()
 
   return (
-    <footer className="bg-primary text-primary-foreground">
+    <footer className="bg-surface-dark text-primary-foreground">
       {/* ------------------------------------------------------- The signature */}
       <div
         data-seal-zone
         className="relative flex flex-col items-center px-5 pb-14 pt-20 text-center md:pb-20 md:pt-28"
       >
-        <Seal size={112} tone="dark" className="md:hidden" />
-        <Seal size={132} tone="dark" className="hidden md:grid" />
+        <Seal size={112} mdSize={132} tone="dark" />
         <p className="mt-6 text-eyebrow font-medium uppercase tracking-[0.24em] text-primary-foreground/55">
           {COMPANY.name}
         </p>

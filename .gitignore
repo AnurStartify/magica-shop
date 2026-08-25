@@ -20,3 +20,8 @@ node_modules
 # Generated / machine-specific build artifacts
 *.tsbuildinfo
 next-env.d.ts
+
+# TEMPORARY prototype imagery fetched from the EGAN reference site for /variation.
+# Comps only - never committed, never production assets. Delete when the client
+# supplies their own approved photography.
+public/egan-preview/

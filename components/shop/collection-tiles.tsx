@@ -1,8 +1,8 @@
 import Link from "next/link"
 
-import { ProductFrame } from "./product-frame"
+import { ProductFrame, type FrameImage } from "./product-frame"
 import { collectionHref } from "@/lib/brands"
-import { accentVars } from "@/lib/worlds"
+import { accentVars, frameFor, houseAccentVars } from "@/lib/worlds"
 import type { CollectionSummary } from "@/lib/products"
 import { cn } from "@/lib/utils"
 
@@ -32,15 +32,22 @@ export function CollectionTiles({
   countLabel,
   className,
   variant = "featured",
+  imageFor,
 }: {
   collections: CollectionSummary[]
   /** Renders the count line. Formatting and plurals belong to the caller. */
   countLabel: (count: number) => string
   className?: string
-  variant?: "featured" | "index"
+  variant?: "featured" | "index" | "worlds"
+  /** Substitute photograph per collection. Undefined on the live site. */
+  imageFor?: (collection: string) => FrameImage | undefined
 }) {
   const total = collections.length
-  const editorial = variant === "featured"
+  // "worlds" is the editorial register with per-world doorways; "featured" is
+  // the approved, frozen treatment on the live home page. Both are decorated;
+  // "index" is the calm directory.
+  const worlds = variant === "worlds"
+  const editorial = variant === "featured" || worlds
 
   return (
     <div
@@ -57,18 +64,38 @@ export function CollectionTiles({
         // 2-column grid never leaves a product-sized hole. Editorial register
         // only — a directory is allowed to end unevenly.
         const widePhone = editorial && i === total - 1 && total % 2 === 1
+        // Each world takes its own doorway: its own dome height, crop, drop and
+        // shadow direction. A row of arches at unequal heights is a street
+        // rather than a corridor — and it replaces the i % 2 stagger, which was
+        // arithmetic pretending to be composition.
+        const f = frameFor(info.name)
+        const img = imageFor?.(info.name)
 
         return (
           <Link
             key={info.name}
             href={collectionHref(info.name)}
-            style={accentVars(info.name)}
+            // The live home page was approved with every world on lavender, so
+            // the "featured" register keeps the house accent. Only the editorial
+            // "worlds" register uses each world's own light.
+            style={
+              worlds
+                ? ({
+                    ...accentVars(info.name),
+                    "--arch-dome": f.dome,
+                    // Set here rather than on the frame: custom properties
+                    // cascade, so the frame reads it through one static class.
+                    "--tile-shadow": `${f.shadow} color-mix(in oklab, var(--world-accent-deep, var(--lavender-deep)) 70%, transparent)`,
+                  } as React.CSSProperties)
+                : houseAccentVars()
+            }
             className={cn(
               "group",
               widePhone && "col-span-2 md:col-span-1",
-              // The stagger: every second tile drops, so the row reads as
-              // composed rather than aligned.
-              editorial && i % 2 === 1 && "md:mt-14",
+              // The stagger, in the approved register only — f.drop replaces it
+              // in "worlds" and the two would compound.
+              variant === "featured" && i % 2 === 1 && "md:mt-14",
+              worlds && f.drop,
             )}
           >
             <span className="relative block">
@@ -82,8 +109,10 @@ export function CollectionTiles({
               )}
 
               <ProductFrame
-                src={info.image}
+                src={img?.src ?? info.image}
                 alt={info.name}
+                fit={img?.fit ?? "cover"}
+                crop={img?.crop ?? "product"}
                 sizes={
                   editorial
                     ? widePhone
@@ -94,9 +123,16 @@ export function CollectionTiles({
                 shape="arch-door"
                 mat={editorial ? "wide" : "none"}
                 tint={
-                  editorial
-                    ? "bg-[linear-gradient(176deg,color-mix(in_oklab,var(--world-accent,var(--lavender))_78%,var(--card))_0%,color-mix(in_oklab,var(--world-accent,var(--lavender))_22%,var(--card))_58%,var(--card)_100%)]"
-                    : undefined
+                  worlds
+                    ? // A light at the CROWN of the arch over a much weaker wash.
+                      // The old flat 78% top stop was paint — the site's own rule
+                      // is that no accent fills above about 20% — and a wash reads
+                      // as a coloured card. A light at the crown reads as an
+                      // opening with something behind it.
+                      "bg-[radial-gradient(70%_44%_at_50%_8%,color-mix(in_oklab,var(--world-accent,var(--lavender))_38%,transparent)_0%,transparent_70%),linear-gradient(176deg,color-mix(in_oklab,var(--world-accent,var(--lavender))_58%,var(--card))_0%,color-mix(in_oklab,var(--world-accent,var(--lavender))_18%,var(--card))_58%,var(--card)_100%)]"
+                    : editorial
+                      ? "bg-[linear-gradient(176deg,color-mix(in_oklab,var(--world-accent,var(--lavender))_78%,var(--card))_0%,color-mix(in_oklab,var(--world-accent,var(--lavender))_22%,var(--card))_58%,var(--card)_100%)]"
+                      : undefined
                 }
                 edge={
                   editorial
@@ -105,20 +141,41 @@ export function CollectionTiles({
                 }
                 // A full-width tile takes a landscape crop so a portrait one
                 // never swallows a phone screen.
-                ratio={widePhone ? "aspect-[16/11] md:aspect-[4/5]" : "aspect-[4/5]"}
+                ratio={
+                  widePhone
+                    ? `aspect-[16/11] md:${worlds ? f.ratio : "aspect-[4/5]"}`
+                    : worlds
+                      ? f.ratio
+                      : "aspect-[4/5]"
+                }
                 className={cn(
                   "relative transition-transform duration-500 group-hover:-translate-y-1.5",
-                  editorial &&
+                  // Per-world shadow DIRECTION — the cheapest "this is somewhere
+                  // else" signal available, and it needs no photography. All of
+                  // them fall left-ish or straight down, because the page's one
+                  // lamp is upper-left.
+                  worlds && "shadow-[var(--tile-shadow)]",
+                  variant === "featured" &&
                     "shadow-[0_22px_48px_-26px_color-mix(in_oklab,var(--world-accent-deep,var(--lavender-deep))_70%,transparent)] group-hover:shadow-[0_30px_60px_-24px_color-mix(in_oklab,var(--world-accent-deep,var(--lavender-deep))_85%,transparent)]",
                 )}
                 mediaClassName="transition-transform duration-[800ms] group-hover:scale-[1.03]"
               />
             </span>
 
+            {/* The caption follows its doorway. The frames vary in height,
+                crop and drop; leaving every name at one size made the type the
+                only thing on the row that had not been composed. */}
             <h3
               className={cn(
                 "line-clamp-1 font-serif font-normal leading-tight transition-colors group-hover:text-gold-ink",
-                editorial ? "mt-5 text-subhead" : "mt-4 text-lead",
+                !editorial && "mt-4 text-lead",
+                variant === "featured" && "mt-5 text-subhead",
+                worlds &&
+                  (f.dome === "32%"
+                    ? "mt-6 text-h3"
+                    : f.dome === "20%"
+                      ? "mt-4 text-lead"
+                      : "mt-5 text-subhead"),
               )}
             >
               {info.name}

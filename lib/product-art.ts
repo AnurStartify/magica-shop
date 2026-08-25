@@ -50,6 +50,64 @@ const CROPS: Record<string, FocalCrop> = {
 
 const NEUTRAL: FocalCrop = { zoom: 1, tx: 0, ty: 0 }
 
+/* -------------------------------------------------------------------------- */
+/*  Editorial scale                                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * How large a slot an image may take.
+ *
+ *   "lead"     may carry the hero and the brand band's large frame. Reserved
+ *              for files with NO licensed character, mark or silhouette in
+ *              them, verified by eye. A human sets this; nothing computes it.
+ *   "support"  second choice when no lead is available.
+ *   "grid"     product-card scale only. The DEFAULT, so an unreviewed upload
+ *              can never be promoted into a monument by accident.
+ *
+ * WHY THIS EXISTS. At card scale a licensed product is merchandise — that is
+ * what the shop sells, and showing it is the point. At 700px, or inside the
+ * arch, or as the anchor of a full-bleed band, the same picture stops being
+ * merchandise and becomes a MOTIF, and we have no right to use these characters
+ * as motifs. This table is that distinction, mechanised, so that it does not
+ * depend on anyone remembering it at the moment they pick a hero image.
+ */
+export type EditorialScale = "lead" | "support" | "grid"
+
+const EDITORIAL: Record<string, EditorialScale> = {
+  // Gilt-embossed oxblood storybook on linen. No IP, the most luxurious object
+  // in the catalogue, and a BOOK — the most legible children's signal available
+  // anywhere in this set without photographing a child.
+  "heritage-storybook": "lead",
+  // Porcelain and gold suspended from a ribbon in a gold-lit scene. No IP, and
+  // the only image in which an object hangs in air.
+  "spinning-teacup-ornament": "lead",
+  // Castle line-art engraved on the vessel: unremarkable as a product, a
+  // skyline at monument scale.
+  "starlight-tumbler": "support",
+  // Contains a spired castle. Card scale only.
+  "castle-snow-globe": "grid",
+  // An ears silhouette. Card scale only, and never inside the arch.
+  "celestial-ears": "grid",
+  // A lamp, a glass slipper and a rose under a bell jar. Card scale only.
+  "enchanted-pin-set": "grid",
+}
+
+const RANK: Record<EditorialScale, number> = { lead: 0, support: 1, grid: 2 }
+
+export function editorialScale(src?: string | null): EditorialScale {
+  if (!src) return "grid"
+  const file = src.split("/").pop() ?? ""
+  const key = file.replace(/\.[a-z0-9]+$/i, "")
+  return EDITORIAL[key] ?? "grid"
+}
+
+/** Lead-eligible first, original order preserved within a tier. Stable sort. */
+export function byEditorialScale<T extends { imageUrl: string }>(list: T[]): T[] {
+  return [...list].sort(
+    (a, b) => RANK[editorialScale(a.imageUrl)] - RANK[editorialScale(b.imageUrl)],
+  )
+}
+
 /** The focal crop for an image URL, or a neutral one if it has no entry. */
 export function focalCrop(src: string | undefined | null): FocalCrop {
   if (!src) return NEUTRAL

@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useCart } from "./cart-provider"
 import { PreferencesMenu } from "./preferences-menu"
 import { useT } from "./preferences-provider"
-import { Wordmark } from "./brand"
+import { Seal, Wordmark } from "./brand"
 import { brandHref, getBrands } from "@/lib/brands"
 import { cn } from "@/lib/utils"
 import type { MessageKey } from "@/lib/i18n/dictionaries"
@@ -103,13 +103,36 @@ export function SiteHeader() {
           <NavSheet onClose={() => setMenuOpen(false)} isActive={isActive} />
         </Sheet>
 
-        {/* The lockup. Typographic by design at this size — see the note above. */}
+        {/* THE LOCKUP — the small-size cut of the seal, then the name.
+
+            The mark alone would be wrong here. Premium Brand Trading is not a
+            house anyone recognises from a coin yet, and a header has one job
+            before it has any other: say whose shop this is. So the mark
+            establishes the identity and the wordmark carries the wayfinding,
+            which is the ordinary arrangement for a seal identity and the reason
+            seals survive on the web at all.
+
+            26px is deliberate restraint. The row is short and the mark is asked
+            to sit in it, not to announce itself — the seal gets to be large
+            exactly twice on a page, in the brand band and in the footer, and it
+            only reads as premium in those two places if it has stayed quiet
+            everywhere else. The gap is its clear space. Nothing may enter it.
+
+            Below sm the wordmark is dropped and the mark stands alone. This is
+            not a preference — measured at 375px the row needed 386px, and the
+            thing that lost the argument was the right-hand edge of the bag
+            button, which was being clipped to 27 of its 44 tap pixels. A header
+            that cannot be tapped is worse than a header that cannot be read,
+            and the mark is exactly the asset that exists so the name does not
+            have to be spelled out at every size. The name is still on the page:
+            in the footer signature, in the copyright line and in the title. */}
         <Link
           href="/"
           aria-label={t("header.home")}
-          className="inline-flex min-h-11 shrink-0 items-center"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2.5 md:gap-3"
         >
-          <Wordmark className="text-[0.5625rem] md:text-[0.625rem]" />
+          <Seal size={26} mdSize={30} />
+          <Wordmark className="hidden text-[0.5625rem] sm:inline-block md:text-[0.625rem]" />
         </Link>
 
         <nav className="ml-12 hidden items-center gap-9 lg:flex" aria-label={t("nav.primary")}>

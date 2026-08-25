@@ -39,7 +39,7 @@ export default async function BrandsPage() {
         </p>
       </header>
 
-      <BrandRow products={all} counts={counts} heading={false} />
+      <BrandRow products={all} counts={counts} heading={false} bandClassName="night-deep" />
 
       <p className="mx-auto mt-6 max-w-6xl px-5 text-caption text-muted-foreground md:mt-8 md:px-8">
         {t("brands.more")}

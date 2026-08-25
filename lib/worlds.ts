@@ -59,10 +59,46 @@ export const WORLD_ACCENTS: Record<WorldAccent, AccentValues> = {
 
 export const DEFAULT_ACCENT: WorldAccent = "lavender"
 
+/**
+ * THREE DOORWAYS AT THREE HEIGHTS — a street, not a corridor.
+ *
+ * The featured tiles used to differ only in their photograph, with a
+ * `i % 2 === 1` stagger doing the composing. That is arithmetic pretending to
+ * be design: it produces the same rhythm whatever the worlds are, and it breaks
+ * the moment there are four of them.
+ *
+ * Each world now carries its own dome height, crop, drop and shadow direction,
+ * as data. A row of arches at unequal heights is the most storybook thing
+ * available that contains no character, no cartoon and no colour — an adult
+ * reads it as composed asymmetry, and it costs nothing but a lookup.
+ *
+ * Every shadow falls left-ish or straight down, because the page's single lamp
+ * is upper-left and so is the lamp in all six catalogue photographs.
+ */
+export type WorldFrame = "portal" | "distant" | "near"
+
+export type FrameSpec = {
+  /** --arch-dome for this tile. */
+  dome: string
+  ratio: string
+  /** Vertical offset from md up. */
+  drop: string
+  /** Shadow offset/blur/spread, before the colour. */
+  shadow: string
+}
+
+export const FRAMES: Record<WorldFrame, FrameSpec> = {
+  portal: { dome: "32%", ratio: "aspect-[3/4]", drop: "md:mt-0", shadow: "-18px 26px 44px -28px" },
+  distant: { dome: "20%", ratio: "aspect-square", drop: "md:mt-20", shadow: "0 12px 24px -16px" },
+  near: { dome: "26%", ratio: "aspect-[4/5]", drop: "md:mt-8", shadow: "-8px 30px 56px -32px" },
+}
+
 export type World = {
   /** Must match `products.collection` exactly. */
   collection: string
   accent: WorldAccent
+  /** Which doorway this world takes. See FRAMES. */
+  frame: WorldFrame
   /** Leads the home page. Keep this list short — three is the design. */
   featured: boolean
   /** Merchandising order. Lower first. */
@@ -79,15 +115,17 @@ export type World = {
  * Private. Import the functions below, so this can become a database table
  * later behind identical signatures.
  *
- * Every entry today is on the house accent: the palette above is capability,
- * not a decision that has been taken. Assigning `accent: "sea"` to a world is a
- * one-word change and it will show immediately in that tile's bloom — worth
- * doing only when there is a real licensed world to differentiate.
+ * The three accents are now assigned rather than all-lavender, so the three
+ * featured worlds read as three places. Lavender remains the house default and
+ * anything unmapped falls back to it. The palette is closed at three
+ * desaturated values, so the site cannot become a rainbow, and the accent still
+ * only ever appears as editorial bloom, tint and hover glow — never in chrome,
+ * behind a product card, on a button, or as type.
  */
 const WORLDS: World[] = [
-  { collection: "Heirlooms", accent: "lavender", featured: true, position: 0, storyKey: null },
-  { collection: "Collectibles", accent: "lavender", featured: true, position: 1, storyKey: null },
-  { collection: "Wearables", accent: "lavender", featured: true, position: 2, storyKey: null },
+  { collection: "Heirlooms", accent: "lavender", frame: "portal", featured: true, position: 0, storyKey: null },
+  { collection: "Collectibles", accent: "sea", frame: "distant", featured: true, position: 1, storyKey: null },
+  { collection: "Wearables", accent: "rose", frame: "near", featured: true, position: 2, storyKey: null },
 ]
 
 export function getWorld(collection: string): World | undefined {
@@ -108,6 +146,25 @@ export function featuredWorlds(): World[] {
  */
 export function heroWorld(): World | undefined {
   return featuredWorlds()[0]
+}
+
+/** The doorway spec for a collection, falling back to the middle one. */
+export function frameFor(collection: string | undefined | null): FrameSpec {
+  const world = collection ? getWorld(collection) : undefined
+  return FRAMES[world?.frame ?? "near"]
+}
+
+/**
+ * The HOUSE accent, ignoring whatever a world declares.
+ *
+ * The live storefront was signed off with every world on lavender, and it is
+ * frozen. This lets a surface opt out of per-world colour so the approved
+ * pages keep rendering exactly as approved while an editorial register uses the
+ * differentiated accents.
+ */
+export function houseAccentVars(): React.CSSProperties {
+  const { light, deep } = WORLD_ACCENTS[DEFAULT_ACCENT]
+  return { "--world-accent": light, "--world-accent-deep": deep } as React.CSSProperties
 }
 
 export function accentFor(collection: string | undefined | null): AccentValues {

@@ -1,18 +1,30 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
   <!--
-    Tab icon — PLACEHOLDER.
+    Tab icon — the PBT seal, small-size cut.
 
-    Not the company mark. The real PBT seal is a black disc inside a metallic
-    gold ring and exists only as a raster screenshot; at 32px none of its ring
-    type would resolve anyway. This is the house palette reduced to its two
-    colours — obsidian ground, gold monogram — so the tab reads as Premium
-    Brand Trading rather than as the framework default.
+    Generated from the same traced artwork the site renders (lib/pbt-seal-art.ts),
+    so the tab and the footer can never drift apart. The ring type, the laurels
+    and the web address are dropped because at 16px they are not small type,
+    they are grey noise: what has to survive is the circle and the monogram, and
+    the monogram is scaled up into the space the type gave back.
 
-    Replace with a flat single-colour cut of the real seal when the vector
-    artwork arrives.
+    Obsidian tile rather than a bare circle, because a browser tab may be light
+    or dark and the mark's own ground has to be carried with it.
   -->
-  <rect width="64" height="64" rx="14" fill="#101014" />
-  <circle cx="32" cy="32" r="23" stroke="#c9a227" stroke-opacity="0.5" stroke-width="1.5" />
-  <text x="32" y="38" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif"
-        font-size="17" letter-spacing="1.6" fill="#c9a227">PBT</text>
+  <defs>
+    <linearGradient id="pbt-icon-gold" x1="14%" y1="0%" x2="86%" y2="100%">
+      <stop offset="0%" stop-color="#e6d3a0"/>
+      <stop offset="38%" stop-color="#c9a227"/>
+      <stop offset="72%" stop-color="#9d7a20"/>
+      <stop offset="100%" stop-color="#dcc688"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#101014"/>
+  <g transform="translate(4 4) scale(0.056)">
+    <circle cx="500" cy="500" r="497" fill="url(#pbt-icon-gold)"/>
+    <circle cx="500" cy="500" r="441" fill="#101014"/>
+    <g transform="translate(-131.6 -111.4) scale(1.26)">
+      <path d="M231.2 393.1L230.1 539.4L230.7 576.4L232.2 577.7L285.6 577.5L286.3 537.1L287.9 533.6L402.2 532.1L418 528.8L430.1 523.9L441 515.6L446.8 503.5L448.5 439L635 437.9L639.2 438.5L639.8 442.7L640.4 577.4L694 576.6L695.2 438.7L699.4 437.1L733.9 437.6L771.6 437.4L771.8 393.3L397.5 393.6L396.4 394.1L396.1 399.4L395.6 471.7L394.4 477.2L390 484.4L386 486.5L370.2 487.2L290.2 486.1L287.9 485.2L287.3 477.6L288.3 439.2L378.3 437.3L378.8 393.8L231.2 393.1ZM601.2 451.6L567.7 452.1L562.9 462.9L560.3 465.9L556.9 466.7L463.2 468.5L463.2 502.2L564.1 504.2L568 505.9L570.7 510.5L571.9 519.1L570.8 526.8L565.7 532.8L556 533.3L450 533.6L447.9 529.4L445.9 529.1L438 535L425.3 540.6L396.2 546.2L395.7 577.3L409.1 578L578.6 577.5L596.4 576.6L606.3 572.9L613.6 567.7L620.3 557.7L624.4 539.4L624.7 522.5L619.8 498L616.3 492.8L607.3 487L606.5 484.2L607.4 480L614.3 474.2L617.5 468.5L619.8 460.1L619.9 453.3L615.7 451.2L601.2 451.6Z" fill="url(#pbt-icon-gold)" fill-rule="evenodd"/>
+    </g>
+  </g>
 </svg>
