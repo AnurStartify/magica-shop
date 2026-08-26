@@ -118,14 +118,28 @@
 :root {
   color-scheme: light;
 
-  /* Height of the sticky site header (region strip + header row), so secondary
-     sticky bars can sit flush beneath it.
+  /* Height of the sticky site header, so secondary sticky bars can sit flush
+     beneath it.
 
-     This is only the value used before hydration: SiteHeader measures itself
-     and publishes the real height here, because the hand-written 85px was
-     15px short of the header it was describing and the catalogue's sticky
-     search bar parked itself underneath the chrome as a result. */
-  --header-h: 100px;
+     This is only the value used BEFORE HYDRATION: SiteHeader measures itself
+     with a ResizeObserver and publishes the real height as an inline custom
+     property on <html>, which outranks both this and the media query below.
+
+     It still has to be right, because a force-dynamic page is server-rendered
+     and the first paint is what the visitor actually sees. It was 100px/115px,
+     describing a header that had a region strip above the row; that strip is
+     gone — the shop shell is SiteHeader and nothing else — so the value was
+     36px too tall and the catalogue's sticky search bar opened 36px below the
+     chrome, with page content scrolling through the gap until hydration.
+
+     65px is what the observer will publish for the state the page loads in:
+     the unscrolled row (h-16, 64px) plus the always-present 1px bottom border,
+     which is transparent until you scroll but still occupies a pixel. Matching
+     the measured value exactly is the point — a static value that is merely
+     close still moves every sticky bar on the site by the difference at the
+     moment hydration lands. The row condenses to h-14 on scroll and the
+     observer republishes. */
+  --header-h: 65px;
 
   /* raw house tokens */
   --ivory: #faf7f2;
@@ -504,9 +518,10 @@
   background-color: var(--background);
 }
 
+/* md and up the row is h-[4.75rem] (76px), plus the same 1px border. */
 @media (min-width: 768px) {
   :root {
-    --header-h: 115px;
+    --header-h: 77px;
   }
 }
 

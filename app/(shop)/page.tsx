@@ -11,12 +11,12 @@ import { brandForCollection, collectionHref, getBrands, primaryBrand } from "@/l
 import { accentVars, featuredWorlds, heroWorld } from "@/lib/worlds"
 import { byEditorialScale, editorialScale } from "@/lib/product-art"
 import {
+  collectionImage,
   editorialImage,
   frameProps,
-  previewCollection,
-  previewInContext,
-  previewProduct,
-} from "@/lib/preview-imagery"
+  inContextImage,
+  productImage,
+} from "@/lib/imagery"
 import { getShopContext } from "@/lib/i18n/server"
 import { cheapestShippingCents } from "@/lib/shipping"
 import { cn } from "@/lib/utils"
@@ -56,11 +56,13 @@ export const dynamic = "force-dynamic"
  * description stays absent until the client writes one — see `World.storyKey`
  * in lib/worlds.ts.
  *
- * The PHOTOGRAPHY, and only the photography, is currently borrowed: the four
- * editorial slots and the product frames render reference comps through
- * lib/preview-imagery.ts. Every one of them resolves against a real catalogue
- * row, so switching that module off returns the page to the catalogue's own
- * images with no layout change. Read its header before deploying anything.
+ * The PHOTOGRAPHY is the one outstanding piece, and it resolves through
+ * lib/imagery.ts in three layers: the client's own approved assets first, the
+ * borrowed EGAN reference comps second (local design review only, off unless a
+ * developer sets PREVIEW_IMAGERY=true), and the catalogue's own renders last.
+ * Every slot therefore resolves to something committed — no production route
+ * depends on a file that is not in the repository, and no layout moves when the
+ * comps are off.
  */
 export default async function HomePage() {
   const [featured, all, { t, money }] = await Promise.all([
@@ -133,9 +135,9 @@ export default async function HomePage() {
 
   // ------------------------------------------------------------- editorial
   // The four picture slots, each resolved against a real catalogue row so the
-  // page survives the prototype imagery being switched off. See the header of
-  // lib/preview-imagery.ts: the comps are borrowed, gitignored, and must not
-  // reach production — which means the layout may not depend on them.
+  // page survives the borrowed comps being switched off — which they are by
+  // default, and always in production. See lib/imagery.ts for the order the
+  // three layers resolve in.
   //
   // `atmosphere` is resolved WITHOUT a fallback on purpose. It is a photograph
   // of a room and the catalogue holds no rooms, so its section is gated on it
@@ -232,6 +234,11 @@ export default async function HomePage() {
           className="reveal px-5 md:pl-[max(2rem,calc((100vw-72rem)/2+2rem))] md:pr-10"
           style={{ animationDelay: "120ms" }}
         >
+          {/* THE PAGE'S ONE GOLD RULE. `.eyebrow-rule` is opt-in precisely so
+              that it means "this is the page's opening statement" — the home
+              page was carrying three of them, which is the state the class was
+              introduced to end. The hero keeps it; the two sections below do
+              not. */}
           <p className="eyebrow eyebrow-rule">
             {/* The brand sits above the world's name, so Company → Brand →
                 Collection is legible from the first line of the page. */}
@@ -357,7 +364,7 @@ export default async function HomePage() {
             counts={counts}
             night
             bandClassName="night-deep"
-            imageFor={(p) => previewInContext(p.slug)}
+            imageFor={(p) => inContextImage(p.slug)}
           />
         </div>
       </div>
@@ -367,9 +374,16 @@ export default async function HomePage() {
           Curation, not inventory. A shelf that shows everything reads as a
           warehouse; a short shelf of chosen pieces reads as a boutique — and
           the choosing already happens in the back office, through the existing
-          `featured` flag. Three across at most, so each piece has room. */}
+          `featured` flag. Three across at most, so each piece has room.
+
+          pt-section is not decoration, it is CLEARANCE. `.dusk::after` hangs
+          3.5rem BELOW the brand band — that is the whole point of the seam —
+          and this section carried no top padding at all, so "Selected" and its
+          heading rendered inside an 18% plum wash while every other section on
+          the page opens on clean ivory. 3.5rem is exactly the seam's height, so
+          the heading now starts where the wash reaches zero. */}
       {selected.length > 0 && (
-        <section className="relative isolate px-5 pb-section md:px-8 md:pb-section-lg">
+        <section className="relative isolate px-5 pb-section pt-section md:px-8 md:pb-section-lg md:pt-section-lg">
           {/* The shelf was landing on flat ivory between two atmospheric
               sections, which is what made the middle of the page revert to a
               catalogue. One low gold glow — warmth, no accent, nothing behind a
@@ -420,7 +434,7 @@ export default async function HomePage() {
                     product={product}
                     priority={i < 2}
                     scene={isScene}
-                    image={isScene ? sceneArt : previewProduct(product.slug)}
+                    image={isScene ? sceneArt : productImage(product.slug)}
                   />
                 </div>
               )
@@ -448,7 +462,7 @@ export default async function HomePage() {
                     key={product.id}
                     className="w-[calc(50%-0.625rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]"
                   >
-                    <ProductCard product={product} image={previewProduct(product.slug)} />
+                    <ProductCard product={product} image={productImage(product.slug)} />
                   </div>
                 ))}
               </div>
@@ -497,7 +511,14 @@ export default async function HomePage() {
             />
 
             <div>
-              <p className="eyebrow eyebrow-rule">{t("home.collections.eyebrow")}</p>
+              {/* "Collection", not "Browse by collection": this block presents
+                  ONE world editorially — its picture, its name, its pieces — and
+                  it was carrying the same eyebrow as the browse index two screens
+                  below. Reuses the hero's existing key, so no new copy is written
+                  and both languages already hold the string.
+
+                  No gold rule here either. See the hero. */}
+              <p className="eyebrow">{t("home.hero.eyebrow")}</p>
               <h2 className="mt-4 text-balance font-serif text-h2 font-normal leading-[1.04] md:text-[3rem]">
                 {focusWorld.collection}
               </h2>
@@ -526,7 +547,7 @@ export default async function HomePage() {
               <ProductCard
                 key={product.id}
                 product={product}
-                image={previewProduct(product.slug)}
+                image={productImage(product.slug)}
               />
             ))}
           </div>
@@ -562,9 +583,12 @@ export default async function HomePage() {
           />
           <div className="mx-auto flex max-w-6xl items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="eyebrow eyebrow-rule">
+              {/* No gold rule — the hero owns the page's one opening mark. The
+                  glint matches the hero's at 11px: two eyebrows in the same role
+                  a pixel apart is the drift the type scale exists to stop. */}
+              <p className="eyebrow">
                 {t("home.collections.eyebrow")}
-                <Glint size={10} className="ml-1 text-[color:var(--lavender-deep)]" />
+                <Glint size={11} className="ml-1 text-[color:var(--lavender-deep)]" />
               </p>
               <h2 className="mt-3 font-serif text-h3 font-normal md:text-h2">
                 {t("home.collections.title")}
@@ -581,7 +605,7 @@ export default async function HomePage() {
 
           <CollectionTiles
             variant="worlds"
-            imageFor={previewCollection}
+            imageFor={collectionImage}
             className="mx-auto mt-8 max-w-6xl md:mt-14"
             collections={collections}
             countLabel={(n) => `${n} ${t(n === 1 ? "common.piece" : "common.pieces")}`}

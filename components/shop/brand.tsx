@@ -74,7 +74,7 @@ export function Seal({
   tone = "light",
   className,
 }: {
-  /** Diameter in px below md. 88 on the brand band, 112 in the footer. */
+  /** Diameter in px below md. 96 on the brand band, 112 in the footer. */
   size?: number
   /** Diameter from md up. One element, sized in CSS — see the note in PbtSeal. */
   mdSize?: number

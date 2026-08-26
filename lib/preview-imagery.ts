@@ -1,5 +1,7 @@
+import type { EditorialSlot, SiteImage } from "./imagery"
+
 /**
- * PROTOTYPE IMAGERY — a removable layer over the real catalogue.
+ * PROTOTYPE IMAGERY — the temporary layer, and the only temporary layer.
  *
  * ============================================================================
  * THESE ARE NOT OUR ASSETS. THEY MUST NOT REACH PRODUCTION.
@@ -10,29 +12,53 @@
  * photography the real brand actually publishes rather than against six
  * AI-rendered placeholders. That folder is gitignored and is never committed.
  *
- * This module used to live under `app/variation/` and was safe there by
+ * This file holds NOTHING BUT those comps and the switch that gates them. The
+ * resolver that used to live here — the part the storefront actually calls —
+ * moved to lib/imagery.ts, which is permanent. That split is what makes this
+ * file deletable in one move: fill the approved tables in lib/imagery.ts,
+ * delete this file and `public/egan-preview/`, drop the import at the top of
+ * lib/imagery.ts. No call site, component or layout changes.
+ *
+ * The module used to live under `app/variation/` and was safe there by
  * construction: a prototype route could depend on whatever it liked. The
  * approved design is now the REAL homepage, so the boundary has to hold by
- * design rather than by location. Two rules do that:
+ * design rather than by location. Three rules do that:
  *
- *   1. ONE SWITCH. Set `PREVIEW_IMAGERY` to false — or delete
- *      `public/egan-preview/` and set it to false — and every slot on the page
- *      falls back to the catalogue's own photography. Nothing else moves: no
- *      layout change, no import to remove, no section to re-author. When the
- *      client's approved photography lands, it replaces the paths below and the
- *      switch stays on.
+ *   1. OFF BY DEFAULT. `PREVIEW_IMAGERY` is read from the environment and is
+ *      false unless a developer opts in locally, so a clean checkout, a CI
+ *      build and every deploy render the catalogue's own photography with no
+ *      code change, no file to delete and nothing to remember. It was a
+ *      hard-coded `true` until now, which made production safety depend on
+ *      somebody editing one line at exactly the right moment — the class of
+ *      safeguard that works until the one release where it doesn't.
  *   2. EVERY SLOT HAS A FALLBACK. This was not true when the module sat under
  *      `app/variation/` — the four editorial slots (hero, scene, focus,
  *      atmosphere) passed their comp straight into `ProductFrame` with no `??`,
  *      so the header's own claim that deleting the folder "falls straight back
  *      to the catalogue" was false: a clean checkout would have rendered the
  *      real homepage with four blank frames, including a full-bleed 21:9 band.
- *      `editorialImage()` below is what makes the claim true.
+ *      `editorialImage()` in lib/imagery.ts is what makes the claim true.
+ *   3. ONE CONSUMER. Nothing imports this file except lib/imagery.ts, so the
+ *      blast radius of deleting it is one import line.
  *
- * BEFORE ANY PRODUCTION DEPLOY: delete `public/egan-preview/` and set
- * `PREVIEW_IMAGERY` to false. Gitignore protects the git path only — `public/`
- * is copied verbatim into a build artifact, so a deploy taken from a working
- * tree would ship someone else's photography.
+ * TURNING IT ON FOR A LOCAL DESIGN REVIEW
+ *
+ *   Put this in `.env.local` — gitignored, never deployed — and restart
+ *   `next dev`:
+ *
+ *       PREVIEW_IMAGERY=true
+ *
+ *   Anything else (unset, "1", "TRUE", "false") leaves it off. There is
+ *   deliberately no way to switch it on from committed code, because a
+ *   committed `true` is exactly what this replaced.
+ *
+ * BEFORE ANY PRODUCTION DEPLOY
+ *
+ *   The default protects the RENDER. It does not protect the ARTEFACT:
+ *   `public/` is copied verbatim into the build output, so a deploy taken from
+ *   a working tree that still holds `public/egan-preview/` ships those files
+ *   even though no route links to them. Delete the folder before building on a
+ *   machine that has it. Gitignore protects the git path only.
  *
  * Selection rules applied when choosing them:
  *   · only EGAN's OWN collections (Notting Hill, Smile, Giramondo) and their
@@ -52,35 +78,44 @@
  * cut-out badly and merges its white background into the card. So every
  * packshot below declares `fit: "contain"`, which is what ProductFrame's `fit`
  * prop was built for. That finding is worth more than the comps themselves: the
- * frame needs a per-image fit policy the day real photography lands.
+ * frame needs a per-image fit policy the day real photography lands, and
+ * lib/imagery.ts keeps that policy beside every approved asset.
  */
 
 /**
- * THE SWITCH. False makes every function here return undefined, and the page
- * renders entirely from the catalogue.
+ * THE SWITCH. False empties every table below, and the page renders from the
+ * approved assets and the catalogue alone.
+ *
+ * Read from the environment rather than declared, and read as a SERVER
+ * variable: no `NEXT_PUBLIC_` prefix, so the value is never inlined into a
+ * client bundle. If this module is ever reached from a client component the
+ * lookup yields undefined and the switch fails to OFF — the direction a safety
+ * switch has to fail in.
  */
-export const PREVIEW_IMAGERY = true
+export const PREVIEW_IMAGERY = process.env.PREVIEW_IMAGERY === "true"
 
-export type PreviewImage = {
-  src: string
-  /** Cut-outs must be contained; lifestyle scenes fill. */
-  fit?: "cover" | "contain"
-  /** "room" keeps the environment; "product" applies the focal crop. */
-  crop?: "product" | "room"
+/**
+ * A loud line in the server log if the comps are ever enabled in a production
+ * build. It cannot stop a deliberate misconfiguration; it makes one visible in
+ * our own logs on the first request rather than in a client's browser.
+ */
+if (PREVIEW_IMAGERY && process.env.NODE_ENV === "production") {
+  console.warn(
+    "[preview-imagery] PREVIEW_IMAGERY=true in a production build — the borrowed " +
+      "EGAN reference comps are being served. Unset it and delete public/egan-preview/.",
+  )
 }
 
 const P = "/egan-preview"
 
-/** The four slots that carry a picture rather than a product. */
-export type EditorialSlot = "hero" | "focus" | "scene" | "atmosphere"
-
 /**
- * Editorial slots. Each is a SLOT, so a client image drops in unchanged.
+ * Editorial slots. Each is a SLOT, so an approved image drops into the matching
+ * table in lib/imagery.ts and outranks whatever is here.
  *
- * Typed as Partial on purpose: absence has to be expressible, or the call sites
+ * Typed as Partial on purpose: absence has to be expressible, or the resolver
  * cannot be written to survive it.
  */
-export const EDITORIAL_IMAGES: Partial<Record<EditorialSlot, PreviewImage>> = PREVIEW_IMAGERY
+export const EDITORIAL_COMPS: Partial<Record<EditorialSlot, SiteImage>> = PREVIEW_IMAGERY
   ? {
       /**
        * The hero. An atelier shot: two hands carving a small ceramic figure on a
@@ -115,29 +150,33 @@ export const EDITORIAL_IMAGES: Partial<Record<EditorialSlot, PreviewImage>> = PR
     }
   : {}
 
-/** Collection doorways — lifestyle, one per world. */
-const COLLECTION_IMAGES: Record<string, PreviewImage> = {
-  heirlooms: { src: `${P}/Notting-Hill-menu.jpg`, fit: "cover", crop: "room" },
-  collectibles: { src: `${P}/Giramondo_menu.jpg`, fit: "cover", crop: "room" },
-  wearables: {
-    src: `${P}/smile_e87abd76-fa1f-40a7-b41a-b83f771b6b89.jpg`,
-    fit: "cover",
-    crop: "room",
-  },
-}
+/** Collection doorways — lifestyle, one per world. Keyed lower-case. */
+export const COLLECTION_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
+  ? {
+      heirlooms: { src: `${P}/Notting-Hill-menu.jpg`, fit: "cover", crop: "room" },
+      collectibles: { src: `${P}/Giramondo_menu.jpg`, fit: "cover", crop: "room" },
+      wearables: {
+        src: `${P}/smile_e87abd76-fa1f-40a7-b41a-b83f771b6b89.jpg`,
+        fit: "cover",
+        crop: "room",
+      },
+    }
+  : {}
 
 /**
  * Products. All cut-outs on white, hence `fit: "contain"` throughout — see the
  * note at the top of this file.
  */
-const PRODUCT_IMAGES: Record<string, PreviewImage> = {
-  "heritage-storybook": { src: `${P}/183013.jpg`, fit: "contain" },
-  "spinning-teacup-ornament": { src: `${P}/135005.jpg`, fit: "contain" },
-  "castle-snow-globe": { src: `${P}/130013.jpg`, fit: "contain" },
-  "celestial-ears": { src: `${P}/136042.jpg`, fit: "contain" },
-  "enchanted-pin-set": { src: `${P}/135011.jpg`, fit: "contain" },
-  "starlight-tumbler": { src: `${P}/135010.jpg`, fit: "contain" },
-}
+export const PRODUCT_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
+  ? {
+      "heritage-storybook": { src: `${P}/183013.jpg`, fit: "contain" },
+      "spinning-teacup-ornament": { src: `${P}/135005.jpg`, fit: "contain" },
+      "castle-snow-globe": { src: `${P}/130013.jpg`, fit: "contain" },
+      "celestial-ears": { src: `${P}/136042.jpg`, fit: "contain" },
+      "enchanted-pin-set": { src: `${P}/135011.jpg`, fit: "contain" },
+      "starlight-tumbler": { src: `${P}/135010.jpg`, fit: "contain" },
+    }
+  : {}
 
 /**
  * IN-CONTEXT shots, for the brand band only.
@@ -150,81 +189,18 @@ const PRODUCT_IMAGES: Record<string, PreviewImage> = {
  * A finding worth keeping: the BAND needs lifestyle frames and the GRID needs
  * cut-outs. One catalogue, two registers.
  */
-const IN_CONTEXT: Record<string, PreviewImage> = {
-  // Hands lifting a piece out of its box in a kitchen — the only comp with a
-  // person in it, and the one that earns the largest lit frame.
-  "heritage-storybook": { src: `${P}/135011_3.jpg`, fit: "cover", crop: "room" },
-  // A dressed table with a vase behind it.
-  "spinning-teacup-ornament": { src: `${P}/135005_3.jpg`, fit: "cover", crop: "room" },
-  // An open set with flowers alongside.
-  "starlight-tumbler": {
-    src: `${P}/135004_3_0ec162eb-fa5c-4e7f-b9d2-f68f4d2f6b51.jpg`,
-    fit: "cover",
-    crop: "room",
-  },
-}
-
-/**
- * An editorial slot, resolved against a real catalogue row.
- *
- * This is the function that makes the module removable. Every editorial slot on
- * the homepage goes through it, so switching `PREVIEW_IMAGERY` off returns the
- * catalogue's own photograph for the hero, the scene and the focus lead — same
- * composition, same frame, different picture.
- *
- * `atmosphere` is the one slot with no fallback and it is called without one on
- * purpose: it is a photograph of a ROOM, and the catalogue holds no rooms. Its
- * section is gated on this returning something, because a full-bleed 21:9 band
- * with nothing in it is worse than no band.
- */
-export function editorialImage(
-  slot: EditorialSlot,
-  fallback?: { imageUrl: string } | null,
-): PreviewImage | undefined {
-  const preview = EDITORIAL_IMAGES[slot]
-  if (preview) return preview
-  if (!fallback) return undefined
-  // Catalogue images are cut-outs, so they take the focal crop, not "room".
-  return { src: fallback.imageUrl, fit: "cover", crop: "product" }
-}
-
-/**
- * Keyed by SLUG, not by position.
- *
- * It was indexed by the product's position in the catalogue, taken modulo three.
- * The band draws its three frames through `byEditorialScale`, whose picks are
- * not positions 0/1/2 — so two frames collided and the same dressed table
- * appeared twice in one composition, which is the sort of thing a client sees
- * immediately and a developer never does. A slug cannot collide.
- *
- * Returns undefined for anything unmapped, so an unlisted product falls back to
- * its catalogue image rather than borrowing a photograph of a different one.
- */
-export function previewInContext(slug: string): PreviewImage | undefined {
-  return PREVIEW_IMAGERY ? IN_CONTEXT[slug] : undefined
-}
-
-export function previewProduct(slug: string): PreviewImage | undefined {
-  return PREVIEW_IMAGERY ? PRODUCT_IMAGES[slug] : undefined
-}
-
-export function previewCollection(name: string): PreviewImage | undefined {
-  return PREVIEW_IMAGERY ? COLLECTION_IMAGES[name.toLowerCase()] : undefined
-}
-
-/**
- * Resolve a product to the props ProductFrame needs, falling back to whatever
- * the catalogue already holds. Call sites never branch on whether a comp
- * exists — which is what makes switching this module off a one-line change.
- */
-export function frameProps(
-  product: { slug: string; imageUrl: string },
-  fallbackCrop: "product" | "room" = "product",
-) {
-  const preview = previewProduct(product.slug)
-  return {
-    src: preview?.src ?? product.imageUrl,
-    fit: preview?.fit ?? ("cover" as const),
-    crop: preview?.crop ?? fallbackCrop,
-  }
-}
+export const IN_CONTEXT_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
+  ? {
+      // Hands lifting a piece out of its box in a kitchen — the only comp with a
+      // person in it, and the one that earns the largest lit frame.
+      "heritage-storybook": { src: `${P}/135011_3.jpg`, fit: "cover", crop: "room" },
+      // A dressed table with a vase behind it.
+      "spinning-teacup-ornament": { src: `${P}/135005_3.jpg`, fit: "cover", crop: "room" },
+      // An open set with flowers alongside.
+      "starlight-tumbler": {
+        src: `${P}/135004_3_0ec162eb-fa5c-4e7f-b9d2-f68f4d2f6b51.jpg`,
+        fit: "cover",
+        crop: "room",
+      },
+    }
+  : {}

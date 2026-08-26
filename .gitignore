@@ -6,22 +6,28 @@ __v0_jsx-dev-runtime.ts
 .v0-trash/
 .vercel/
 
-# Environment variables
-.env
-.env*.local
+# Environment variables. `.env*` is deliberately broad — real credentials live
+# in `.env` and `.env.local` and must never be committed.
+.env*
+# ...with one exception. `.env.example` is the TEMPLATE: it carries no secrets,
+# only the variable names and what each one does, and it is the only place a new
+# developer or a deploy is told which variables exist. The blanket rule above was
+# swallowing it, so the file existed on disk, was never tracked, and documented
+# nothing to anybody who cloned the repo.
+!.env.example
 
 # Common ignores
 node_modules
 .next/
 .DS_Store
-.vercel
-.env*
 
 # Generated / machine-specific build artifacts
 *.tsbuildinfo
 next-env.d.ts
 
-# TEMPORARY prototype imagery fetched from the EGAN reference site for /variation.
-# Comps only - never committed, never production assets. Delete when the client
-# supplies their own approved photography.
+# TEMPORARY prototype imagery fetched from the EGAN reference site as design
+# comps. NOT our assets - never committed, never production assets. The home
+# page only reads them when PREVIEW_IMAGERY=true is set in `.env.local`; the
+# committed default is off. Delete this folder when the client supplies their
+# own approved photography. See lib/preview-imagery.ts.
 public/egan-preview/
