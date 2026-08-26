@@ -547,7 +547,24 @@ export default async function HomePage() {
             <div className="hairline" aria-hidden />
           </div>
 
-          <div className="mx-auto mt-12 grid max-w-6xl gap-8 px-5 md:mt-16 md:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] md:items-center md:gap-14 md:px-8">
+          {/* A STORYBOOK SPREAD, not a two-column feature.
+
+              The split was 55/45, which is the proportion of a magazine
+              product feature: a picture and a column of type of almost equal
+              weight, arguing with each other. An illustrated page does not do
+              that — the picture takes the spread and the words sit quietly
+              beside it.
+
+              62/38 moves roughly 60px from the type to the photograph at every
+              width above md. The picture gains presence, and the type gains
+              something less obvious but more useful: at 371px instead of 464px
+              the collection's name at 48px now nearly fills its measure, so it
+              reads as a title rather than as a heading with room to spare. The
+              same type, made larger by giving it less space.
+
+              The pieces row below repeats this split exactly, so it still ends
+              where the photograph ends. */}
+          <div className="mx-auto mt-12 grid max-w-6xl gap-8 px-5 md:mt-16 md:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] md:items-end md:gap-14 md:px-8">
             <ProductFrame
               src={focusArt?.src ?? focusProducts[0].imageUrl}
               alt=""
@@ -571,7 +588,12 @@ export default async function HomePage() {
 
                   No gold rule here either. See the hero. */}
               <p className="eyebrow">{t("home.hero.eyebrow")}</p>
-              <h2 className="mt-4 text-balance font-serif text-h2 font-normal leading-[1.04] md:text-[3rem]">
+              {/* 48px moves to lg. At md the type column is 246px wide and a
+                  collection name at 3rem wrapped to three lines of five
+                  characters — the narrower storybook column made a latent
+                  tablet problem visible. 33px there, 48px once there is room
+                  for it. */}
+              <h2 className="mt-4 text-balance font-serif text-h2 font-normal leading-[1.04] lg:text-[3rem]">
                 {focusWorld.collection}
               </h2>
 
@@ -637,7 +659,7 @@ export default async function HomePage() {
               across the track, four become two calm rows beneath the scene.
               Below md the grid collapses to one column and the pieces go
               two-up at full width, exactly as before. */}
-          <div className="mx-auto mt-12 grid max-w-6xl gap-8 px-5 md:mt-16 md:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] md:gap-14 md:px-8">
+          <div className="mx-auto mt-12 grid max-w-6xl gap-8 px-5 md:mt-16 md:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] md:gap-14 md:px-8">
             <div className="flex flex-wrap gap-x-5 gap-y-10 md:gap-x-8">
               {focusProducts.slice(0, 4).map((product) => (
                 <div
@@ -704,6 +726,10 @@ export default async function HomePage() {
           <CollectionTiles
             variant="worlds"
             imageFor={collectionImage}
+            // "2 pieces" directly under a world name answers "how big is this
+            // world?" with a bin size. Off here, kept on /collections where a
+            // count is navigation rather than atmosphere.
+            showCount={false}
             className="mx-auto mt-8 max-w-6xl md:mt-14"
             collections={collections}
             countLabel={(n) => `${n} ${t(n === 1 ? "common.piece" : "common.pieces")}`}

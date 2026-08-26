@@ -33,6 +33,7 @@ export function CollectionTiles({
   className,
   variant = "featured",
   imageFor,
+  showCount = true,
 }: {
   collections: CollectionSummary[]
   /** Renders the count line. Formatting and plurals belong to the caller. */
@@ -41,6 +42,17 @@ export function CollectionTiles({
   variant?: "featured" | "index" | "worlds"
   /** Substitute photograph per collection. Undefined on the live site. */
   imageFor?: (collection: string) => FrameImage | undefined
+  /**
+   * Show the piece count beneath each name. On by default.
+   *
+   * This is a PAGE decision, not a style one, which is why it is a prop rather
+   * than something inferred from `variant`. Both the home page and the
+   * directory render the editorial "worlds" register today, so gating the
+   * count on the register silently stripped it from /collections as well —
+   * where a count is navigation and belongs. The home page turns it off; every
+   * other surface keeps it.
+   */
+  showCount?: boolean
 }) {
   const total = collections.length
   // "worlds" is the editorial register with per-world doorways; "featured" is
@@ -163,29 +175,65 @@ export function CollectionTiles({
               />
             </span>
 
-            {/* The caption follows its doorway. The frames vary in height,
-                crop and drop; leaving every name at one size made the type the
-                only thing on the row that had not been composed. */}
+            {/* THE NAME IS THE WORLD, not a caption under a picture.
+
+                In the editorial register these three words — "Winnie the Pooh",
+                "Sette nani", "Notting Hill" — are the entire children's signal
+                in the type layer. They were set at 17-26px: smaller than the
+                hero's body copy, and the smallest headings on the page. An arch
+                with a small label beneath it is a product tile with a rounded
+                top; an arch with a NAME beneath it is a door into somewhere.
+
+                Each tier moves up one step and closer to its own arch, so the
+                two read as one object rather than a picture and its caption.
+                The sizes still differ per doorway — that variation is the
+                composition — they are simply all larger now.
+
+                The clamp goes from one line to two in this register only. At
+                33px a long world name needs the second line, and truncating the
+                name of a place is worse than an uneven baseline. The directory
+                keeps its single line, where uniform rows matter more. */}
             <h3
               className={cn(
-                "line-clamp-1 font-serif font-normal leading-tight transition-colors group-hover:text-gold-ink",
-                !editorial && "mt-4 text-lead",
-                variant === "featured" && "mt-5 text-subhead",
+                "text-balance font-serif font-normal leading-tight transition-colors group-hover:text-gold-ink",
+                !editorial && "line-clamp-1 mt-4 text-lead",
+                variant === "featured" && "line-clamp-1 mt-5 text-subhead",
+                // The uplift is from md up. A phone tile is 158px wide, so
+                // the larger sizes would break every name onto three lines;
+                // mobile keeps the measure it already had.
                 worlds &&
-                  (f.dome === "32%"
-                    ? "mt-6 text-h3"
-                    : f.dome === "20%"
-                      ? "mt-4 text-lead"
-                      : "mt-5 text-subhead"),
+                  "line-clamp-2 " +
+                    (f.dome === "32%"
+                      ? "mt-5 text-h3 md:text-h2"
+                      : f.dome === "20%"
+                        ? "mt-3.5 text-lead md:text-subhead"
+                        : "mt-4 text-subhead md:text-h3"),
               )}
             >
               {info.name}
             </h3>
-            {/* The tick. Gold, cooling into lavender at its tail. */}
-            <span className="tick mt-3 block h-px w-3 bg-accent" aria-hidden />
-            <p className="mt-3 text-[0.5625rem] font-medium uppercase tracking-[0.2em] text-muted-foreground tabular-nums">
-              {countLabel(info.count)}
-            </p>
+            {/* The tick — lavender, cooling to transparent at its tail. The
+                `bg-accent` it used to carry was dead: `.tick` is unlayered CSS,
+                so its `background` shorthand beat the utility and reset the
+                colour anyway. A stale gold class, now gone. */}
+            <span className="tick mt-3 block h-px w-3" aria-hidden />
+            {/* NO PIECE COUNT IN THE EDITORIAL REGISTER.
+
+                "2 pieces" directly beneath a world's name is the most
+                deflating line available to a premium children's brand: it
+                answers "how big is this world?" with a bin size. This codebase
+                already made that argument once — the hero's count was moved out
+                from under the world's name for exactly this reason — and the
+                editorial doorways were still doing it.
+
+                The directory keeps it, because there a count is navigation
+                rather than atmosphere. Editorial surfaces sell the world; a
+                directory sells the facts. */}
+            {showCount && (
+              <p className="mt-3 text-[0.5625rem] font-medium uppercase tracking-[0.2em] text-muted-foreground tabular-nums">
+                {countLabel(info.count)}
+              </p>
+            )}
           </Link>
         )
       })}
