@@ -222,6 +222,7 @@ export default async function HomePage() {
                 // is already the correct setting for the client's incoming
                 // lifestyle photography, with no further change needed here.
                 crop={heroArt.crop}
+                position={heroArt.position}
                 ratio="aspect-[4/5] md:aspect-square"
                 className="reveal shadow-[0_2px_2px_-1px_color-mix(in_oklab,var(--shadow-hero)_70%,transparent),0_30px_70px_-40px_var(--shadow-hero)]"
                 mediaClassName="float"
@@ -354,9 +355,24 @@ export default async function HomePage() {
       {/* `dusk` fades the ivory into the plum above and below the band, so the
           two grounds meet as a horizon rather than as an edge. */}
       <div className="dusk relative isolate">
+        {/* AMBIENT LIGHT, not a spotlight on the mark.
+
+            This was a 208x288 box, and `.bloom-lavender` was drawing a circle
+            sized to the farthest corner — so the gradient was still opaque when
+            it reached the top and bottom edges and got cut off flat. What sat
+            behind the seal was a soft-edged rectangle of lavender: a glow
+            pasted behind a logo, which is the one thing a mark's clear space
+            must never contain.
+
+            The clipping is fixed in the class itself (`ellipse closest-side`).
+            This element then stops being a shape near the mark and becomes the
+            light of the room it stands in: much wider than it is tall, lifted
+            above the seal so the falloff — not the centre — is what lands on
+            the metal, a far larger blur, and taken down to 45% so it is
+            temperature rather than colour. */}
         <span
           aria-hidden
-          className="bloom-lavender pointer-events-none absolute left-1/2 top-0 h-52 w-72 -translate-x-1/2 blur-2xl md:h-60 md:w-96"
+          className="bloom-lavender pointer-events-none absolute left-1/2 top-[-1.5rem] h-64 w-[24rem] -translate-x-1/2 opacity-45 blur-[56px] md:h-72 md:w-[36rem] md:blur-[72px]"
         />
         <div className="relative">
           <BrandRow
@@ -506,6 +522,7 @@ export default async function HomePage() {
               ratio="aspect-[4/3] md:aspect-[5/4]"
               fit={focusArt?.fit}
               crop={focusArt?.crop ?? "product"}
+              position={focusArt?.position}
               edge="border-border"
               className="shadow-[0_28px_64px_-40px_var(--shadow-hero)]"
             />
@@ -640,9 +657,17 @@ export default async function HomePage() {
           sizes="100vw"
           shape="plain"
           mat="none"
-          ratio="aspect-[4/5] sm:aspect-[16/9] lg:aspect-[21/9]"
+          // The file is 1600x640 — 2.5:1. At 21:9 that is very nearly
+          // native and nothing meaningful is lost. At 4:5 on a phone it was
+          // filling a 0.8 frame from a 2.5 file, which discards SIXTY-EIGHT
+          // PERCENT of the width: a narrow vertical core of a wide room, with
+          // the jars and the counter that make it a kitchen cropped away. 3:2
+          // is the widest shape that still reads as a band rather than a
+          // letterbox sliver on a 390px screen, and it cuts the loss to 40%.
+          ratio="aspect-[3/2] sm:aspect-[16/9] lg:aspect-[21/9]"
           fit={atmosphereArt.fit}
           crop="room"
+          position={atmosphereArt.position}
           className="relative !rounded-none"
         />
       </section>

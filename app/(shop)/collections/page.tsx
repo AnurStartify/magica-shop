@@ -1,4 +1,5 @@
 import { CollectionTiles } from "@/components/shop/collection-tiles"
+import { collectionImage } from "@/lib/imagery"
 import { getAllProducts, summariseCollections } from "@/lib/products"
 import { getShopContext } from "@/lib/i18n/server"
 
@@ -41,12 +42,29 @@ export default async function CollectionsPage() {
       </header>
 
       {collections.length > 0 ? (
-        /* The full directory, in the calm register: uniform tiles, denser
-           columns, no stagger and no glow. The home page carries the editorial
-           treatment for the featured worlds; this page has to stay readable
-           when the catalogue holds forty collections rather than three. */
+        /* THE REGISTER IS CHOSEN BY COUNT, not fixed.
+
+           This page was pinned to the calm "index" register — uniform tiles,
+           denser columns, no stagger, no glow — and the reason was sound: the
+           reference storefront runs 38 collections across four licensors, and a
+           grid of full editorial doorways is unusable at that size.
+
+           But it is not that size. At three collections the calm register is
+           not calm, it is empty: three identical rectangles on ivory, which is
+           the generic-shop grid this page exists to not be. The scaling
+           argument still holds, so it is expressed as a threshold rather than
+           as a permanent choice — the editorial doorways while the catalogue is
+           small enough to compose, the directory the moment it is not.
+
+           Same component, same links, same counts. Only the register moves.
+
+           `imageFor` matters as much: without it a tile falls back to its first
+           product's photograph, which under the preview content overlay is a
+           cut-out packshot on white — a white card standing in a lit archway. A
+           doorway needs a room. */
         <CollectionTiles
-          variant="index"
+          variant={collections.length <= 6 ? "worlds" : "index"}
+          imageFor={collectionImage}
           collections={collections}
           countLabel={(n) => `${n} ${t(n === 1 ? "common.piece" : "common.pieces")}`}
         />

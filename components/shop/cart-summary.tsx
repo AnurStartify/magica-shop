@@ -3,7 +3,7 @@
 import { Wallet } from "lucide-react"
 
 import { useRegion, useRegionCopy } from "./region-provider"
-import { RegionInline } from "./region-switcher"
+import { RegionCompact, RegionInline } from "./region-switcher"
 import { useMoney, useT } from "./preferences-provider"
 import { calcShippingCents, amountToFreeCents, freeDeliveryProgress } from "@/lib/shipping"
 import { cn } from "@/lib/utils"
@@ -38,6 +38,7 @@ export function CartSummary({
   discountCents = 0,
   promoLabel,
   showRegion = true,
+  compact = false,
   className,
 }: {
   subtotalCents: number
@@ -45,6 +46,13 @@ export function CartSummary({
   discountCents?: number
   promoLabel?: string
   showRegion?: boolean
+  /**
+   * Drawer sizing. The bag drawer has to fit the money AND the items, so it
+   * takes the one-row region control and tighter gaps; the cart page and
+   * checkout keep the full card, which is where the delivery cost and transit
+   * time have room to be stated.
+   */
+  compact?: boolean
   className?: string
 }) {
   const { region, shippingCents, toFreeCents, progress } = useCartTotals(
@@ -57,8 +65,8 @@ export function CartSummary({
   const regionName = copy.name(region.id)
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
-      {showRegion && <RegionInline />}
+    <div className={cn("flex flex-col", compact ? "gap-2.5" : "gap-3", className)}>
+      {showRegion && (compact ? <RegionCompact /> : <RegionInline />)}
 
       {/* Progress toward free delivery — the one upsell, and an honest one. */}
       {toFreeCents > 0 ? (
@@ -139,13 +147,20 @@ export function CashOnDeliveryNote({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "flex items-start gap-2 rounded-xl bg-accent/10 px-3 py-2.5 text-xs leading-relaxed text-accent-foreground",
+        // Was a filled gold panel. On a page whose own rule is that chrome is
+        // neutral and gold appears about twice per view, a tinted block at the
+        // foot of the bag spent the accent on a reassurance — and read as a
+        // notification banner rather than as part of the bag. Stated as a line
+        // under a hairline it says exactly the same thing and stops competing
+        // with the one control beneath it.
+        "flex items-start gap-2 text-caption leading-relaxed text-muted-foreground",
         className,
       )}
     >
-      <Wallet className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+      <Wallet className="mt-px size-3.5 shrink-0 text-gold-ink" aria-hidden />
       <span>
-        <span className="font-semibold">{t("bag.codTitle")}</span> {t("bag.codBody")}
+        <span className="font-medium text-foreground">{t("bag.codTitle")}</span>{" "}
+        {t("bag.codBody")}
       </span>
     </p>
   )

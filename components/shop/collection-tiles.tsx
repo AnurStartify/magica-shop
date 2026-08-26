@@ -113,6 +113,7 @@ export function CollectionTiles({
                 alt={info.name}
                 fit={img?.fit ?? "cover"}
                 crop={img?.crop ?? "product"}
+                position={img?.position}
                 sizes={
                   editorial
                     ? widePhone

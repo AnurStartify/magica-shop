@@ -60,16 +60,25 @@ import type { EditorialSlot, SiteImage } from "./imagery"
  *   even though no route links to them. Delete the folder before building on a
  *   machine that has it. Gitignore protects the git path only.
  *
- * Selection rules applied when choosing them:
- *   · only EGAN's OWN collections (Notting Hill, Smile, Giramondo) and their
- *     atelier photography are used in editorial slots
- *   · the licensed-character banners on that site (Winnie the Pooh, Stitch,
- *     Flintstones) were deliberately NOT downloaded — using someone else's
- *     licensed artwork as decorative UI is exactly what the brief forbids
+ * SELECTION RULES, as actually applied.
+ *
+ *   · every packshot is the image from that product's OWN EGAN page, taken from
+ *     the same OpenGraph block as its name and price, and then opened and
+ *     looked at. A name can therefore not end up over another product's
+ *     photograph, which is the failure this set was rebuilt to remove: the
+ *     previous mapping had EGAN's Notting Hill serving tray filed under a
+ *     product called "Starlight Tumbler".
+ *   · licensed characters appear only as PRODUCT PRESENTATION — a packshot of a
+ *     licensed product, or that product photographed on a real table. Winnie the
+ *     Pooh and the Seven Dwarfs are licensed collections and their PRODUCT
+ *     photography is used here on exactly that basis.
+ *   · the licensed character KEY-ART BANNERS on that site were deliberately not
+ *     downloaded and are not used. Someone else's licensed artwork as decorative
+ *     UI is what the brief forbids; a photograph of a plate we would be selling
+ *     is not that.
  *   · Disney- and Marvel-branded PACKAGING shots were downloaded, reviewed on a
  *     contact sheet, and then deleted: a box carrying another company's logo is
- *     that company's branding, not product photography
- *   · product photography is used as product photography, never as decoration
+ *     that company's branding, not product photography.
  *
  * WHAT THIS EXERCISE REVEALED, and the reason `fit` exists at all
  *
@@ -109,77 +118,152 @@ if (PREVIEW_IMAGERY && process.env.NODE_ENV === "production") {
 const P = "/egan-preview"
 
 /**
- * Editorial slots. Each is a SLOT, so an approved image drops into the matching
- * table in lib/imagery.ts and outranks whatever is here.
+ * Editorial slots, now drawn from the collection that LEADS the page.
  *
- * Typed as Partial on purpose: absence has to be expressible, or the resolver
- * cannot be written to survive it.
+ * The hero and the collection-in-focus block both carry the hero world's name,
+ * so both must carry the hero world's photography — a Winnie the Pooh heading
+ * over an unrelated atelier shot is the same mistake as a name over the wrong
+ * packshot, only larger. Winnie the Pooh leads (see PREVIEW_WORLDS in
+ * lib/preview-catalogue.ts), so hero and focus are both from that collection,
+ * and they are two DIFFERENT photographs rather than one used twice.
+ *
+ * All four are product-in-context shots from EGAN's own lifestyle photography:
+ * a real table, real light, the product on it. That is product presentation,
+ * which is the one context the brief allows licensed artwork in. None of the
+ * licensed character key-art banners on their site was downloaded or used.
  */
 export const EDITORIAL_COMPS: Partial<Record<EditorialSlot, SiteImage>> = PREVIEW_IMAGERY
   ? {
       /**
-       * The hero. An atelier shot: two hands carving a small ceramic figure on a
-       * turntable, warm light, real depth of field. It carries craft, human warmth
-       * and a small charming object all at once — which is the whole brief in one
-       * frame, and it contains no licensed artwork.
+       * The hero. A breakfast table from above: the Winnie the Pooh serving
+       * plate with fruit and toast on it, a teapot, an open book, warm wood.
+       * The Disney association is carried entirely by the objects on the table
+       * — nobody had to put a character into the interface.
        */
-      hero: { src: `${P}/P1311378.jpg`, fit: "cover", crop: "room" },
-      /**
-       * The collection-in-focus lead, and the single most on-brief image in the
-       * set: a breakfast table in morning light — real fruit, real linen, warm
-       * wood — where the Disney association is carried ENTIRELY by the products
-       * sitting on it. Nobody had to put a character into the interface.
-       *
-       * It sits in the collection-in-focus block because that block IS product
-       * presentation ("here is a collection, here are its pieces"), which is the
-       * one context the brief allows licensed artwork in. Never a decorative banner.
-       */
-      focus: {
-        src: `${P}/183013_3_1616d881-6ed2-4098-91e2-c33a419cc8a2.jpg`,
+      hero: {
+        src: `${P}/eg-lifestyle-winnie-table.jpg`,
         fit: "cover",
         crop: "room",
+        // Square file. On desktop the frame is square too, so nothing is lost.
+        // On a phone it is 4:5 and 20% of the height goes; the plate sits just
+        // below centre, so the crop is biased up — it spends the loss on the
+        // wooden table at the foot rather than on the teapot and the yoghurt.
+        position: "50% 46%",
       },
-      /** The editorial scene card on the Selected shelf. Tableware in a warm interior. */
-      scene: { src: `${P}/NottingHill_Egan.jpg`, fit: "cover", crop: "room" },
-      /** The atmosphere band. A domestic kitchen in daylight — a real room. */
+      /**
+       * The collection-in-focus lead. Same collection, different table: a honey
+       * pot with its bee finial, a dessert plate, kiwi and clementine.
+       * Deliberately not the hero's photograph — the two blocks are two screens
+       * apart and reusing one shot reads as a shortage of pictures.
+       */
+      focus: {
+        src: `${P}/eg-lifestyle-winnie-hunny.jpg`,
+        fit: "cover",
+        crop: "room",
+        // Square file into a 4:3 / 5:4 frame, so height is what goes. The honey
+        // pot and the dessert plate sit in the lower middle; centring cut the
+        // plate's bottom edge. Anchored low enough to keep the whole plate and
+        // the pot's bee finial, high enough to keep the nut bowl in shot.
+        position: "50% 56%",
+      },
+      /** The editorial scene card on the Selected shelf. Notting Hill tableware, warm interior. */
+      scene: {
+        src: `${P}/NottingHill_Egan.jpg`,
+        fit: "cover",
+        crop: "room",
+        // The widest file in the set (2:1) in the widest frame on the page.
+        // Even at 7:5 roughly a third of the width goes, and the two cups sit
+        // centre-LEFT with the tray running right — so a centred crop clipped
+        // the green cup's handle. Anchored slightly left keeps both cups and
+        // the tray's scalloped edge, and on a phone (4:5) it keeps the green
+        // cup whole instead of splitting the pair.
+        position: "44% 50%",
+      },
+      /** The atmosphere band. A domestic kitchen in daylight — a real room, no type over it. */
       atmosphere: {
         src: `${P}/Egan_SMILE_Barattoli_sito_web.jpg`,
         fit: "cover",
         crop: "room",
-      },
-    }
-  : {}
-
-/** Collection doorways — lifestyle, one per world. Keyed lower-case. */
-export const COLLECTION_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
-  ? {
-      heirlooms: { src: `${P}/Notting-Hill-menu.jpg`, fit: "cover", crop: "room" },
-      collectibles: { src: `${P}/Giramondo_menu.jpg`, fit: "cover", crop: "room" },
-      wearables: {
-        src: `${P}/smile_e87abd76-fa1f-40a7-b41a-b83f771b6b89.jpg`,
-        fit: "cover",
-        crop: "room",
+        // 2.5:1, so at 21:9 it is very nearly native and this does nothing.
+        // It earns its place on narrow screens, where the frame is far taller
+        // than the file and the jars would otherwise drift off-centre.
+        position: "50% 45%",
       },
     }
   : {}
 
 /**
- * Products. All cut-outs on white, hence `fit: "contain"` throughout — see the
- * note at the top of this file.
+ * Collection doorways — one lifestyle photograph per real collection, keyed
+ * lower-case on the name the content overlay gives it.
+ *
+ * A doorway is an arch onto a world, so it needs a ROOM. A cut-out packshot on
+ * pure white inside a tinted arch reads as a white card standing in a doorway,
+ * which is why these are all product-in-context and never the packshots below.
+ */
+export const COLLECTION_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
+  ? {
+      // A dressed table from above: Seven Dwarfs plates and bowls on linen.
+      "sette nani": {
+        src: `${P}/eg-lifestyle-nani-table.jpg`,
+        fit: "cover",
+        crop: "room",
+        // Square file, square doorway ("distant"). Near-native; the nudge left
+        // keeps the Seven Dwarfs charger whole rather than shaving its rim.
+        position: "47% 50%",
+      },
+      // EGAN's own menu image for the collection.
+      "notting hill": {
+        src: `${P}/eg-lifestyle-notting-hill.jpg`,
+        fit: "cover",
+        crop: "room",
+        // 4:5 file in the 4:5 "near" doorway — native, nothing cropped at all.
+        // Left here explicitly so a later doorway change is a visible decision
+        // rather than a silent re-crop of a photograph that currently fits.
+        position: "50% 50%",
+      },
+      // The third Winnie table, so no photograph appears twice on the page.
+      "winnie the pooh": {
+        src: `${P}/183013_3_1616d881-6ed2-4098-91e2-c33a419cc8a2.jpg`,
+        fit: "cover",
+        crop: "room",
+        // Square file into the tall "portal" doorway (3:4), so a quarter of the
+        // width goes. The plate is centred and the open book on the right is
+        // the first thing a centred crop loses; holding the anchor central
+        // keeps the plate whole, which is the object that has to survive.
+        position: "50% 48%",
+      },
+    }
+  : {}
+
+/**
+ * Packshots, keyed by DATABASE SLUG — the same key the content overlay uses, so
+ * a product's name and its photograph are set from one row and cannot drift
+ * apart. Each was taken from that product's own EGAN page, then opened and
+ * looked at to confirm it shows the object its name claims.
+ *
+ * All are cut-outs on pure white, hence `fit: "contain"` throughout: our frames
+ * are 4:5 on an alabaster ground, and `object-cover` on a cut-out crops the
+ * object and merges its white background into the card.
  */
 export const PRODUCT_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
   ? {
-      "heritage-storybook": { src: `${P}/183013.jpg`, fit: "contain" },
-      "spinning-teacup-ornament": { src: `${P}/135005.jpg`, fit: "contain" },
-      "castle-snow-globe": { src: `${P}/130013.jpg`, fit: "contain" },
-      "celestial-ears": { src: `${P}/136042.jpg`, fit: "contain" },
-      "enchanted-pin-set": { src: `${P}/135011.jpg`, fit: "contain" },
-      "starlight-tumbler": { src: `${P}/135010.jpg`, fit: "contain" },
+      // Winnie the Pooh Cookie Jar — lidded ceramic jar, Pooh and Piglet.
+      "heritage-storybook": { src: `${P}/eg-pooh-cookie-jar.jpg`, fit: "contain" },
+      // Winnie the Pooh LED Lamp Green — shade and green base, shown twice.
+      "spinning-teacup-ornament": { src: `${P}/eg-pooh-led-lamp-green.jpg`, fit: "contain" },
+      // Mug Doc — tapered mug, Doc in his green cap and glasses.
+      "celestial-ears": { src: `${P}/eg-nani-mug-doc.jpg`, fit: "contain" },
+      // Bowl Dopey — conical bowl, Dopey ("Cucciolo") in watercolour.
+      "enchanted-pin-set": { src: `${P}/eg-nani-bowl-dopey.jpg`, fit: "contain" },
+      // Set 2 Mug Blu E Verde Notting Hill — the pair, blue and green stripes.
+      "starlight-tumbler": { src: `${P}/eg-nh-set2-mug-blu-verde.jpg`, fit: "contain" },
+      // Tisaniera Notting Hill — striped tisane mug with lid and infuser.
+      "castle-snow-globe": { src: `${P}/eg-nh-tisaniera.jpg`, fit: "contain" },
     }
   : {}
 
 /**
- * IN-CONTEXT shots, for the brand band only.
+ * IN-CONTEXT shots, for the dark brand band only.
  *
  * The band is a dark room with one light in it. Cut-out packshots on white read
  * there as white stickers pasted onto plum — precisely the failure the band was
@@ -191,16 +275,62 @@ export const PRODUCT_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
  */
 export const IN_CONTEXT_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
   ? {
-      // Hands lifting a piece out of its box in a kitchen — the only comp with a
-      // person in it, and the one that earns the largest lit frame.
-      "heritage-storybook": { src: `${P}/135011_3.jpg`, fit: "cover", crop: "room" },
-      // A dressed table with a vase behind it.
-      "spinning-teacup-ornament": { src: `${P}/135005_3.jpg`, fit: "cover", crop: "room" },
-      // An open set with flowers alongside.
+      /**
+       * THE DOMINANT FRAME'S PHOTOGRAPH, and the one the whole cluster is
+       * judged against. It is a 4:5 file in a 4:5 frame: NOTHING IS CROPPED.
+       * That is the entire reason this frame reads as an editorial photograph
+       * and the others read as product cards — the garden through the window,
+       * the wheat in the vase, the toast at the edge and the linen runner all
+       * survive, so the eye is given a room rather than an object.
+       */
       "starlight-tumbler": {
-        src: `${P}/135004_3_0ec162eb-fa5c-4e7f-b9d2-f68f4d2f6b51.jpg`,
+        src: `${P}/eg-lifestyle-notting-hill.jpg`,
         fit: "cover",
         crop: "room",
+        position: "50% 50%",
+      },
+      /**
+       * WAS THE WORST CROP ON THE PAGE, and it was a shape mismatch rather than
+       * a bad photograph: `NottingHill_Egan.jpg` is 1600x800 — a 2:1 landscape
+       * — and this frame is 4:5. Filling a 0.8 frame from a 2.0 file discards
+       * SIXTY PERCENT OF THE WIDTH, which left a vertical slice through the
+       * middle of a tray: both cups clipped, the book gone, the flowers gone.
+       * No object-position rescues that; the file simply does not fit a
+       * portrait frame.
+       *
+       * So the wide photograph keeps the one wide frame it has (the Selected
+       * shelf's scene card, 7:5) and this slot takes a SQUARE file instead,
+       * which loses 20% of its height rather than 60% of its width.
+       */
+      "castle-snow-globe": {
+        src: `${P}/183013_3_1616d881-6ed2-4098-91e2-c33a419cc8a2.jpg`,
+        fit: "cover",
+        crop: "room",
+        position: "50% 48%",
+      },
+      "heritage-storybook": {
+        src: `${P}/eg-lifestyle-winnie-table.jpg`,
+        fit: "cover",
+        crop: "room",
+        position: "50% 46%",
+      },
+      "spinning-teacup-ornament": {
+        src: `${P}/eg-lifestyle-winnie-hunny.jpg`,
+        fit: "cover",
+        crop: "room",
+        position: "50% 56%",
+      },
+      "celestial-ears": {
+        src: `${P}/eg-lifestyle-nani-table.jpg`,
+        fit: "cover",
+        crop: "room",
+        position: "47% 50%",
+      },
+      "enchanted-pin-set": {
+        src: `${P}/eg-lifestyle-nani-table.jpg`,
+        fit: "cover",
+        crop: "room",
+        position: "47% 50%",
       },
     }
   : {}

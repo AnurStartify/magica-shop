@@ -53,6 +53,12 @@ export type SiteImage = {
   fit?: "cover" | "contain"
   /** "room" keeps the environment; "product" applies the focal crop. */
   crop?: "product" | "room"
+  /**
+   * `object-position` for this photograph, e.g. "50% 42%". Art direction as
+   * data: it travels with the image rather than with the slot, so the same
+   * photograph is framed the same way wherever it appears.
+   */
+  position?: string
   src: string
 }
 

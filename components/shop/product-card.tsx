@@ -76,6 +76,7 @@ export function ProductCard({
         tint="bg-card"
         edge="border-border"
         crop={image?.crop ?? (scene ? "room" : "product")}
+        position={image?.position}
         ratio={scene ? "aspect-[4/5] md:aspect-[7/5]" : "aspect-[4/5]"}
         // The lift shadow reads from a token with the neutral value as its
         // fallback, so a surface can tint every cast shadow on the page

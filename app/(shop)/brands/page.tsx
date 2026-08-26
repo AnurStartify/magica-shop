@@ -1,4 +1,5 @@
 import { BrandRow } from "@/components/shop/brand-row"
+import { inContextImage } from "@/lib/imagery"
 import { getAllProducts } from "@/lib/products"
 import { brandForCollection, getBrands } from "@/lib/brands"
 import { getShopContext } from "@/lib/i18n/server"
@@ -39,7 +40,18 @@ export default async function BrandsPage() {
         </p>
       </header>
 
-      <BrandRow products={all} counts={counts} heading={false} bandClassName="night-deep" />
+              {/* The plate's ground is plum, so its frames need photography with a
+            ROOM in it. Without this the band falls back to `product.imageUrl`,
+            which under the EGAN content overlay is a cut-out on pure white —
+            three white rectangles pasted onto a dark panel. Same resolver, same
+            per-image anchor, as the home page. */}
+        <BrandRow
+          products={all}
+          counts={counts}
+          heading={false}
+          bandClassName="night-deep"
+          imageFor={(p) => inContextImage(p.slug)}
+        />
 
       <p className="mx-auto mt-6 max-w-6xl px-5 text-caption text-muted-foreground md:mt-8 md:px-8">
         {t("brands.more")}

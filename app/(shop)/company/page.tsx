@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { inContextImage } from "@/lib/imagery"
 import { ArrowRight } from "lucide-react"
 
 import { BrandRow } from "@/components/shop/brand-row"
@@ -73,7 +74,18 @@ export default async function CompanyPage() {
         </h2>
       </section>
 
-      <BrandRow products={all} counts={counts} heading={false} bandClassName="night-deep" />
+              {/* The plate's ground is plum, so its frames need photography with a
+            ROOM in it. Without this the band falls back to `product.imageUrl`,
+            which under the EGAN content overlay is a cut-out on pure white —
+            three white rectangles pasted onto a dark panel. Same resolver, same
+            per-image anchor, as the home page. */}
+        <BrandRow
+          products={all}
+          counts={counts}
+          heading={false}
+          bandClassName="night-deep"
+          imageFor={(p) => inContextImage(p.slug)}
+        />
 
       <div className="mx-auto mt-7 max-w-6xl px-5 md:mt-9 md:px-8">
         <Link

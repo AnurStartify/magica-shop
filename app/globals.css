@@ -274,13 +274,27 @@
 /* ---------------------------------------------------------------- as light */
 
 /* A bloom. Ornamental, structurally inert, pointer-events-none, and clipped by
-   its own parent so it can never widen the page. */
+   its own parent so it can never widen the page.
+
+   `ellipse closest-side`, and that keyword is the whole fix for the brand band.
+
+   It was `circle`, which with no size keyword means `farthest-corner`. In the
+   208x288 box behind the seal that put the circle's radius at 177px, so the
+   gradient's last stop — 72%, where it finally reaches transparent — landed at
+   128px. The box's half-height is 104. The gradient was therefore still opaque
+   when it hit the top and bottom edges and got cut off flat: a soft-edged
+   RECTANGLE with two straight sides, which is exactly what it looked like
+   behind the logo.
+
+   `closest-side` ties each radius to the nearest edge, so the falloff always
+   completes inside the box no matter what shape the box is. A bloom can never
+   be clipped again, here or at any of the other eleven places this is used. */
 .bloom-lavender {
   background: radial-gradient(
-    circle,
+    ellipse closest-side,
     color-mix(in oklab, var(--world-accent, var(--lavender)) 72%, transparent) 0%,
     color-mix(in oklab, var(--world-accent, var(--lavender)) 30%, transparent) 45%,
-    transparent 72%
+    transparent 100%
   );
 }
 
@@ -418,6 +432,44 @@
   }
 }
 
+/* ------------------------------------------------------------- scrollbars
+
+   A scroll region that belongs to the page rather than to the operating
+   system.
+
+   Windows Chrome draws the classic scrollbar, which has STEPPER ARROWS at each
+   end. Inside the bag's item list — squeezed to about 40px by a flex bug — that
+   produced a pair of little arrows in the middle of a product row, and it was
+   the single strongest reason the bag read as a broken browser widget rather
+   than as a shop's bag. `::-webkit-scrollbar-button` is the part that removes
+   the arrows; `scrollbar-width: thin` alone does not, and neither does styling
+   the thumb.
+
+   Applied by opt-in class, so no other scroll region on the site moves. */
+.scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent) transparent;
+}
+.scroll-slim::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-slim::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-slim::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.scroll-slim::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+.scroll-slim::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--foreground) 30%, transparent);
+}
+
 /* ------------------------------------------------------------ hover states */
 
 /* A product tile's hairline warms to lavender on hover. The card itself stays
@@ -463,33 +515,61 @@
 .dusk {
   position: relative;
 }
-.dusk::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: -3.5rem;
-  height: 3.5rem;
-  pointer-events: none;
-  /* The dark rises higher in the middle than at the sides, so the seam reads as
-     a threshold rather than as an edge. Deliberately NOT a border-radius on the
-     band itself — a curved full-width section edge is a dated wave divider. */
-  background:
-    radial-gradient(30rem 7rem at 50% 100%,
-      color-mix(in oklab, var(--surface-dark) 34%, transparent) 0%, transparent 72%),
-    linear-gradient(to bottom, transparent,
-      color-mix(in oklab, var(--surface-dark) 18%, transparent));
-}
+/* There is no ::before any more, and removing it is the fix rather than a
+   simplification.
+
+   `.dusk` wraps the whole brand section, and that section OPENS on ivory: the
+   seal and "the brands we represent" sit on the page ground, and the plum does
+   not begin until roughly 200px lower. So a seam hung above `.dusk` was not at
+   the ivory-to-plum boundary at all — it was darkening ivory, above ivory, two
+   hundred pixels early. It ran a 34% radial blob and an 18% wash to their
+   STRONGEST point and then stopped dead at the wrapper's edge, which is why it
+   read as a muddy grey band with a hard line under it.
+
+   The real boundary is inside the section, so the seam that belongs there is
+   rendered there instead: see `.dusk-seam` below.
+
+   ::after survives because it IS at a real boundary — the foot of the last plum
+   plate, meeting the ivory beneath. Softened from 18% to 11% and given more
+   room to fall off, so it reads as the band losing its light rather than as a
+   grey edge. */
 .dusk::after {
   content: "";
   position: absolute;
   inset-inline: 0;
-  bottom: -3.5rem;
-  height: 3.5rem;
+  bottom: -4.5rem;
+  height: 4.5rem;
   pointer-events: none;
   background: linear-gradient(
     to top,
     transparent,
-    color-mix(in oklab, var(--surface-dark) 18%, transparent)
+    color-mix(in oklab, var(--surface-dark) 11%, transparent)
+  );
+}
+
+/* THE SEAM, at the boundary that actually exists.
+
+   Rendered just above the first plum plate and pulled fully clear of it, so it
+   overlays the last 5rem of ivory without occupying a single pixel of layout —
+   nothing below it moves.
+
+   It is deliberately weak. The old seam peaked at 34%, which on ivory is a
+   visible grey; this one reaches 7%, which nobody can point at and everybody
+   registers as the mass of the dark section sitting in front of the light one.
+   Two easing stops rather than one, because a single linear ramp over 5rem has
+   a perceptible top edge where it leaves the ground colour, and the whole point
+   is that there should be no edge anywhere.
+
+   No radial blob. A wide soft ellipse hung over a section boundary is the
+   "large blurred rectangle" this was rebuilt to stop being. */
+.dusk-seam {
+  height: 5rem;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--surface-dark) 2%, transparent) 46%,
+    color-mix(in oklab, var(--surface-dark) 4.5%, transparent) 74%,
+    color-mix(in oklab, var(--surface-dark) 7%, transparent) 100%
   );
 }
 

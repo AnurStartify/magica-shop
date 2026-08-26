@@ -1,4 +1,5 @@
 import { db } from "@/lib/db"
+import { previewProductContent } from "./preview-catalogue"
 import { products } from "@/lib/db/schema"
 import { eq, desc, sql } from "drizzle-orm"
 import { brandForCollection, sortCollections } from "@/lib/brands"
@@ -56,26 +57,72 @@ export type PublicProduct = {
 /** The full row, including stock and any future internal columns. Admin only. */
 export type AdminProduct = typeof products.$inferSelect
 
+
+/**
+ * The PREVIEW CONTENT OVERLAY, applied to every row on its way out of here.
+ *
+ * The database holds six invented placeholder products. This substitutes a real
+ * EGAN name, collection and photograph for each of them so the design can be
+ * reviewed against a real catalogue — see lib/preview-catalogue.ts for where
+ * the content came from and how each name was tied to its own photograph.
+ *
+ * It sits HERE, in the projection, rather than at each call site, and that is
+ * the whole design: every surface in the shop reads products through these
+ * functions, so the storefront grid, the product page, the bag drawer, the cart
+ * page and the checkout summary all show the same name over the same picture
+ * without one of them having to be told. A per-call-site overlay is exactly how
+ * a bag ends up showing a placeholder thumbnail under a real product's name.
+ *
+ * PRICE AND STOCK ARE NOT TOUCHED. `priceCents` is what the customer is
+ * charged — app/actions/checkout.ts re-reads it from the database and re-prices
+ * the order server-side — so overlaying it would make the shop quote one number
+ * and charge another. `id`, `slug` and `inStock` are identity and
+ * availability and are equally untouched, which is why every link, every cart
+ * line and every checkout still resolves to the same real row.
+ *
+ * Gated by PREVIEW_IMAGERY. Off — the default, and always production — this is
+ * an identity function and the rows come out exactly as the database wrote them.
+ */
+function withPreviewContent(row: PublicProduct): PublicProduct {
+  const preview = previewProductContent(row.slug)
+  if (!preview) return row
+  return {
+    ...row,
+    name: preview.name,
+    collection: preview.collection,
+    imageUrl: preview.imageUrl,
+  }
+}
+
 export async function getAllProducts(): Promise<PublicProduct[]> {
-  return db
+  const rows = await db
     .select(PUBLIC_COLUMNS)
     .from(products)
     .orderBy(desc(products.featured), desc(products.createdAt))
+  return rows.map(withPreviewContent)
 }
 
 export async function getFeaturedProducts(): Promise<PublicProduct[]> {
-  return db.select(PUBLIC_COLUMNS).from(products).where(eq(products.featured, true)).limit(4)
+  const rows = await db
+    .select(PUBLIC_COLUMNS)
+    .from(products)
+    .where(eq(products.featured, true))
+    .limit(4)
+  return rows.map(withPreviewContent)
 }
 
 export async function getProductBySlug(slug: string): Promise<PublicProduct | null> {
   const rows = await db.select(PUBLIC_COLUMNS).from(products).where(eq(products.slug, slug)).limit(1)
-  return rows[0] ?? null
+  return rows[0] ? withPreviewContent(rows[0]) : null
 }
 
 /** Distinct collection names, in merchandising order (see lib/brands.ts). */
 export async function getCollections(): Promise<string[]> {
-  const rows = await db.select({ collection: products.collection }).from(products)
-  return sortCollections(Array.from(new Set(rows.map((r) => r.collection))))
+  const rows = await db.select({ collection: products.collection, slug: products.slug }).from(products)
+  // Through the overlay, so the directory lists the same collection names the
+  // product grid is grouped by.
+  const names = rows.map((r) => previewProductContent(r.slug)?.collection ?? r.collection)
+  return sortCollections(Array.from(new Set(names)))
 }
 
 /**

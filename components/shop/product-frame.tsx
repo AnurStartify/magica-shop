@@ -1,7 +1,7 @@
 import Image from "next/image"
 
 import { cn } from "@/lib/utils"
-import { focalCrop, focalTransform } from "@/lib/product-art"
+import { defaultFit, focalCrop, focalTransform } from "@/lib/product-art"
 
 /**
  * An image override. Lets a surface substitute a different photograph — and,
@@ -12,6 +12,17 @@ export type FrameImage = {
   src: string
   fit?: "cover" | "contain"
   crop?: "product" | "room"
+  /**
+   * Where the photograph is anchored when the frame's shape differs from the
+   * file's own. A CSS `object-position` value, e.g. "50% 42%".
+   *
+   * This is art direction as data, and it exists because one global crop rule
+   * cannot serve photographs that were not shot to one plan: a square breakfast
+   * table cropped to 4:5 should lose sky rather than the plate, and a 2:1
+   * interior cropped to 7:5 should keep the cups rather than the middle. Absent
+   * — everywhere on the live site — the frame centres, exactly as before.
+   */
+  position?: string
 }
 
 
@@ -60,8 +71,9 @@ export function ProductFrame({
   priority = false,
   shape = "plain",
   mat = "thin",
-  fit = "cover",
+  fit,
   crop = "product",
+  position,
   ratio,
   tint,
   edge,
@@ -89,6 +101,11 @@ export function ProductFrame({
   mat?: "none" | "thin" | "wide"
   /** How the photograph meets the frame. See the note above. */
   fit?: "cover" | "contain"
+  /**
+   * `object-position` for this photograph, e.g. "50% 42%". See `FrameImage`.
+   * Undefined centres, which is what every existing call site does.
+   */
+  position?: string
   /**
    * Which crop table applies.
    *
@@ -137,8 +154,13 @@ export function ProductFrame({
   children?: React.ReactNode
 }) {
   const matClass = mat === "none" ? "" : mat === "wide" ? "p-2" : "p-1.5"
+  // An explicit `fit` always wins. Where the caller has no opinion the image
+  // itself decides — a cut-out on white must be contained, everything else
+  // fills. See `defaultFit` in lib/product-art. Falls through to "cover", which
+  // is what this prop defaulted to before, so nothing existing moves.
+  const resolvedFit = fit ?? defaultFit(src) ?? "cover"
   const transform =
-    fit === "cover" && crop === "product" ? focalTransform(focalCrop(src)) : undefined
+    resolvedFit === "cover" && crop === "product" ? focalTransform(focalCrop(src)) : undefined
 
   return (
     <div
@@ -178,10 +200,17 @@ export function ProductFrame({
           fill
           priority={priority}
           sizes={sizes}
-          style={transform ? { transform, transformOrigin: "center" } : undefined}
+          style={{
+            ...(transform ? { transform, transformOrigin: "center" } : null),
+            // Art direction per photograph. Set as a style rather than a class
+            // so it can be a plain value in the image table rather than a
+            // Tailwind class that has to survive the safelist.
+            ...(position ? { objectPosition: position } : null),
+          }}
           className={cn(
-            fit === "contain" ? "object-contain p-[8%]" : "object-cover",
-            "object-center",
+            resolvedFit === "contain" ? "object-contain p-[8%]" : "object-cover",
+            // The default anchor. An explicit `position` overrides it inline.
+            !position && "object-center",
             imageClassName,
           )}
         />

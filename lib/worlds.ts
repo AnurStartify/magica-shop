@@ -1,4 +1,5 @@
 import type { MessageKey } from "@/lib/i18n/dictionaries"
+import { PREVIEW_WORLDS } from "./preview-catalogue"
 
 /**
  * WORLDS — the editorial layer over collections.
@@ -122,11 +123,31 @@ export type World = {
  * only ever appears as editorial bloom, tint and hover glow — never in chrome,
  * behind a product card, on a button, or as type.
  */
-const WORLDS: World[] = [
+const REAL_WORLDS: World[] = [
   { collection: "Heirlooms", accent: "lavender", frame: "portal", featured: true, position: 0, storyKey: null },
   { collection: "Collectibles", accent: "sea", frame: "distant", featured: true, position: 1, storyKey: null },
   { collection: "Wearables", accent: "rose", frame: "near", featured: true, position: 2, storyKey: null },
 ]
+
+/**
+ * The list every function below reads.
+ *
+ * A world is keyed by the collection NAME, and the preview content layer
+ * renames all three collections to real EGAN ones — so with that layer on, every
+ * lookup here would miss. Nothing would break, but everything would quietly
+ * default: one frame for all three doorways instead of three at three heights,
+ * the house lavender behind all of them instead of three lights, and no
+ * merchandising order, which is most of what makes the collections section read
+ * as composed rather than as a grid.
+ *
+ * So the preview layer supplies the same three worlds re-keyed to the real
+ * names. This is a swap, not a merge: the placeholder names do not exist while
+ * the overlay is on, so keeping them would only leave three dead entries.
+ *
+ * Empty — which is the default, and always production — this is REAL_WORLDS
+ * unchanged.
+ */
+const WORLDS: World[] = PREVIEW_WORLDS.length > 0 ? PREVIEW_WORLDS : REAL_WORLDS
 
 export function getWorld(collection: string): World | undefined {
   return WORLDS.find((w) => w.collection.toLowerCase() === collection.toLowerCase())

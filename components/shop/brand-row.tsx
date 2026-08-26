@@ -78,7 +78,26 @@ export async function BrandRow({
         </div>
       )}
 
-      {brands.map((brand, i) => {
+      {/* THE SEAM, at the ivory-to-plum boundary.
+
+          This section opens on IVORY — the seal and its line sit on the page
+          ground — and the plum does not start until the first plate below.
+          `.dusk` on the home page wraps the whole section, so the seam it hung
+          above itself was darkening ivory two hundred pixels before the dark
+          band began, which is what read as a muddy grey smear with a hard edge.
+
+          Rendered here instead, and translated fully clear of the plate, so it
+          overlays the last 5rem of ivory and occupies no layout at all. Gated on
+          `night`, so /brands and /company — which pass heading={false} and open
+          straight onto a plate — are untouched. */}
+      <div className="relative">
+        {night && (
+          <span
+            aria-hidden
+            className="dusk-seam pointer-events-none absolute inset-x-0 top-0 -translate-y-full"
+          />
+        )}
+        {brands.map((brand, i) => {
         const dark = i % 2 === 0
         // Three photographs from this brand's own shelf, falling back to the
         // catalogue so a brand with nothing assigned yet still composes.
@@ -96,6 +115,13 @@ export async function BrandRow({
               "relative isolate overflow-hidden",
               dark ? "bg-surface-dark text-primary-foreground" : "border-y border-border bg-background",
               dark && bandClassName,
+              // One pixel of lavender along the top of the first plum plate.
+              // A dark mass meeting a light ground with nothing on the join
+              // reads as a cut; an edge that catches a little of the room's
+              // light reads as a surface. It is 14% of a value that is itself
+              // desaturated, so it is felt rather than seen.
+              dark && night && i === 0 &&
+                "shadow-[inset_0_1px_0_color-mix(in_oklab,var(--lavender)_14%,transparent)]",
             )}
           >
             {dark && night && (
@@ -181,7 +207,7 @@ export async function BrandRow({
                      the whole cluster rather than one per frame — three
                      individual glows is a jewellery-shop window, one is
                      moonlight. */
-                  <div className="relative grid grid-cols-[1.55fr_0.85fr] gap-4 md:gap-6">
+                  <div className="relative grid grid-cols-[1.55fr_0.8fr] gap-5 md:gap-9">
                     <span
                       aria-hidden
                       className="bloom-lavender pointer-events-none absolute -inset-8 opacity-55 blur-3xl"
@@ -196,6 +222,7 @@ export async function BrandRow({
                       ratio="aspect-[4/5]"
                       fit={imageFor?.(shots[0])?.fit ?? "cover"}
                       crop={imageFor?.(shots[0])?.crop ?? "room"}
+                      position={imageFor?.(shots[0])?.position}
                       edge="border-0 border-l border-l-[color-mix(in_oklab,var(--gold)_30%,transparent)]"
                       className="relative"
                     >
@@ -218,10 +245,18 @@ export async function BrandRow({
                           ratio="aspect-[4/5]"
                           fit={imageFor?.(p)?.fit ?? "cover"}
                           crop={imageFor?.(p)?.crop ?? "room"}
+                          position={imageFor?.(p)?.position}
                           className={
+                            // The furthest pane was inset 18% from the left,
+                            // which pushed its right edge flush to the
+                            // container's own padding: the plum stopped being a
+                            // ground the cluster sits in and became a margin
+                            // the cluster was pressed against. Half the inset,
+                            // and the difference is given back as air on the
+                            // right.
                             j === 0
-                              ? "relative opacity-[0.86]"
-                              : "relative ml-[18%] opacity-[0.62]"
+                              ? "relative opacity-[0.88]"
+                              : "relative ml-[9%] mr-[6%] opacity-[0.66]"
                           }
                         >
                           <Foot />
@@ -230,26 +265,48 @@ export async function BrandRow({
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-[1.3fr_1fr] gap-3">
+                  /* THE CALM REGISTER — /brands and /company.
+
+                     It ignored `imageFor` entirely and rendered
+                     `product.imageUrl` raw. On the live catalogue that was
+                     harmless, because those renders are objects photographed in
+                     rooms. Under the EGAN content overlay it is not: those rows
+                     resolve to CUT-OUTS ON PURE WHITE, and this plate's ground
+                     is plum. Both pages were therefore showing three white
+                     rectangles pasted onto a dark panel — precisely the failure
+                     the night register was rebuilt to remove, reappearing on
+                     the two pages that never got the rebuild.
+
+                     Resolving through `imageFor` gives them the same in-context
+                     photography the home page uses, with the same per-image
+                     anchor. The layout is untouched; only what is inside the
+                     frames changes. */
+                  <div className="grid grid-cols-[1.3fr_1fr] gap-4">
                     <ProductFrame
-                      src={shots[0].imageUrl}
+                      src={imageFor?.(shots[0])?.src ?? shots[0].imageUrl}
                       alt=""
                       sizes="(max-width: 767px) 52vw, 26vw"
                       shape="plain"
                       mat="none"
                       ratio="aspect-[4/5]"
+                      fit={imageFor?.(shots[0])?.fit}
+                      crop={imageFor?.(shots[0])?.crop ?? "room"}
+                      position={imageFor?.(shots[0])?.position}
                       edge={dark ? "border-primary-foreground/12" : "border-border"}
                     />
-                    <div className="grid gap-3">
+                    <div className="grid gap-4">
                       {shots.slice(1, 3).map((p) => (
                         <ProductFrame
                           key={p.id}
-                          src={p.imageUrl}
+                          src={imageFor?.(p)?.src ?? p.imageUrl}
                           alt=""
                           sizes="(max-width: 767px) 40vw, 20vw"
                           shape="plain"
                           mat="none"
                           ratio="aspect-[4/5]"
+                          fit={imageFor?.(p)?.fit}
+                          crop={imageFor?.(p)?.crop ?? "room"}
+                          position={imageFor?.(p)?.position}
                           edge={dark ? "border-primary-foreground/12" : "border-border"}
                         />
                       ))}
@@ -259,7 +316,8 @@ export async function BrandRow({
             </div>
           </div>
         )
-      })}
+        })}
+      </div>
     </section>
   )
 }
@@ -270,12 +328,20 @@ export async function BrandRow({
  * An OVERLAY, not a mask. A mask fading the picture to transparent over a dark
  * ground leaves the cream ghosting through; painting the ground back over the
  * bottom of the picture actually joins the object to the floor it stands on.
+ *
+ * IT WAS TOO DEEP. At 38%, reaching full opacity at the base, better than a
+ * third of every photograph was being painted out — on the dominant frame that
+ * swallowed the linen runner and the toast, which are the details that make it
+ * read as a room somebody eats in rather than as an object on a shelf. The job
+ * is to SEAT the picture on the ground, not to consume it. 24%, and it stops
+ * just short of full opacity, so the foot of the photograph is still legible
+ * inside the fade instead of dissolving into the panel.
  */
 function Foot() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-[38%] bg-[linear-gradient(to_top,var(--surface-dark),color-mix(in_oklab,var(--surface-dark)_52%,transparent)_46%,transparent)]"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[24%] bg-[linear-gradient(to_top,color-mix(in_oklab,var(--surface-dark)_92%,transparent),color-mix(in_oklab,var(--surface-dark)_40%,transparent)_52%,transparent)]"
     />
   )
 }

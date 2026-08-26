@@ -400,3 +400,55 @@ export function RegionInline({
     </RegionDialog>
   )
 }
+
+/**
+ * The region as ONE ROW, for the bag drawer.
+ *
+ * `RegionInline` is a ~110px card. That is right on the cart page and at
+ * checkout, where it has room to state the delivery cost and the transit time
+ * beside the country. In the drawer it was the tallest single element in a
+ * bottom panel that had already squeezed the item list down to a 40px sliver —
+ * the list was rendering one clipped thumbnail and a native scrollbar, and the
+ * quantity stepper and line price had been pushed out of view entirely.
+ *
+ * So the drawer gets a control sized for a drawer. Same `RegionDialog`, same
+ * trigger semantics, same aria label — the only thing that changed is how much
+ * vertical space the trigger occupies. The cost and ETA are not lost: they are
+ * on the delivery line of the summary directly beneath, and in full on the cart
+ * page and at checkout.
+ */
+export function RegionCompact({ className }: { className?: string }) {
+  const { region } = useRegion()
+  const copy = useRegionCopy()
+  const t = useT()
+
+  return (
+    <RegionDialog>
+      <DialogTrigger
+        render={
+          <button
+            type="button"
+            aria-label={t("region.changeAria", { region: copy.name(region.id) })}
+            className={cn(
+              "flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full border border-border bg-card pl-1.5 pr-3.5 text-left transition-colors hover:bg-secondary/40 active:bg-secondary/60",
+              className,
+            )}
+          >
+            <RegionBadge code={region.code} tone="light" className="size-7 text-[10px]" />
+            {/* The country truncates before the label does: with a long name at
+                375px something has to give, and "Delivering to" is recoverable
+                from context in a way the destination is not. */}
+            <span className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+              {t("region.deliveringTo")}{" "}
+              <span className="font-medium text-foreground">{copy.name(region.id)}</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-gold-ink">
+              {t("common.change")}
+              <ChevronDown className="size-3" aria-hidden />
+            </span>
+          </button>
+        }
+      />
+    </RegionDialog>
+  )
+}

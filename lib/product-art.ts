@@ -90,6 +90,44 @@ const EDITORIAL: Record<string, EditorialScale> = {
   "celestial-ears": "grid",
   // A lamp, a glass slipper and a rose under a bell jar. Card scale only.
   "enchanted-pin-set": "grid",
+
+  /* ---------------------------------------------------------------------
+     PREVIEW PHOTOGRAPHY (lib/preview-catalogue.ts).
+
+     Inert in production: no file is named this way there, so these entries
+     never match and nothing on the live site can reach them. They exist so
+     that the approved composition — one scene, three plates on the Selected
+     shelf — survives the preview content overlay instead of silently
+     collapsing to a uniform four-up, which is what happened when every
+     preview filename fell through to the "grid" default.
+
+     Every judgement below was made by opening the file and looking at it,
+     against the same rule as the entries above: at lead scale a licensed
+     product stops being merchandise and becomes a motif.
+     --------------------------------------------------------------------- */
+
+  // Rooms. A table, real light, the product standing on it — the whole
+  // reason the lead tier exists. Character artwork appears only at the size
+  // it is printed on the object.
+  "eg-lifestyle-winnie-table": "lead",
+  "eg-lifestyle-winnie-hunny": "lead",
+  "eg-lifestyle-nani-table": "lead",
+  "eg-lifestyle-notting-hill": "lead",
+
+  // Notting Hill packshots: EGAN's own pattern, stripes and scallops, no
+  // licensed character anywhere on them. Safe at any size.
+  "eg-nh-set2-mug-blu-verde": "lead",
+  "eg-nh-tisaniera": "lead",
+
+  // Licensed packshots. Each is a single character filling most of the
+  // object — a metre-wide Pooh face or Doc's spectacles is a motif, not
+  // merchandise. Card scale only.
+  "eg-pooh-cookie-jar": "grid",
+  "eg-pooh-led-lamp-green": "grid",
+  "eg-pooh-serving-plate": "grid",
+  "eg-nani-mug-doc": "grid",
+  "eg-nani-bowl-dopey": "grid",
+  "eg-nani-cappuccino-happy": "grid",
 }
 
 const RANK: Record<EditorialScale, number> = { lead: 0, support: 1, grid: 2 }
@@ -127,4 +165,37 @@ export function focalCrop(src: string | undefined | null): FocalCrop {
 export function focalTransform(crop: FocalCrop): string | undefined {
   if (crop.zoom === 1 && crop.tx === 0 && crop.ty === 0) return undefined
   return `scale(${crop.zoom}) translate(${(crop.tx * 100).toFixed(2)}%, ${(crop.ty * 100).toFixed(2)}%)`
+}
+
+/**
+ * THE DEFAULT FIT FOR AN IMAGE, decided by the image rather than by the caller.
+ *
+ * `ProductFrame` defaults to `fit="cover"`, which is right for the catalogue's
+ * own renders — they are objects photographed in rooms, and they are meant to
+ * fill the frame. It is wrong for a CUT-OUT ON PURE WHITE: cover crops the
+ * object and merges its white ground into the card.
+ *
+ * The homepage never hit this, because it resolves pictures through
+ * lib/imagery.ts and that layer carries an explicit `fit` beside every image.
+ * The catalogue grid, the product page and the bag do not — they render
+ * `product.imageUrl` straight — so with the preview content overlay on they
+ * would have shown six cut-outs cropped inside 4:5 frames.
+ *
+ * Rather than thread a fit through every one of those call sites, the policy
+ * lives here beside the other per-image policies (focal crop, editorial scale),
+ * and `ProductFrame` consults it when the caller has no opinion. An explicit
+ * `fit` prop always wins.
+ *
+ * The rule is a filename convention, which is deliberate and is the same
+ * mechanism `focalCrop` and `editorialScale` already use: files under the
+ * preview folder named `eg-*` are the verified EGAN packshots, and every one of
+ * them is a cut-out. Nothing in production is named that way, so in production
+ * this returns undefined for everything and no frame moves.
+ */
+export function defaultFit(src?: string | null): "cover" | "contain" | undefined {
+  if (!src) return undefined
+  const file = src.split("/").pop() ?? ""
+  // Lifestyle shots are rooms and must still fill their frame.
+  if (file.startsWith("eg-lifestyle-")) return undefined
+  return file.startsWith("eg-") ? "contain" : undefined
 }
