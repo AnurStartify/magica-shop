@@ -85,7 +85,12 @@ export async function SiteFooter() {
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-accent">
+      {/* Not gold. Four bright-gold headings competed with the one thing in
+          this footer that has to be metal — the seal directly above them. In
+          champagne they read as structure and the mark reads as the signature,
+          which is the whole reason the seal lives down here. Size, weight and
+          tracking are untouched. */}
+      <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-primary-foreground/55">
         {title}
       </h3>
       <div className="mt-3.5 flex flex-col">{children}</div>

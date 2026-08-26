@@ -59,11 +59,20 @@ export function Starfield({
   className?: string
   /**
    * `half` drops every other point — for narrower or shorter bands where the full
-   * field would crowd.
+   * field would crowd. `quarter` keeps one in four.
+   *
+   * A field you can count is jewellery; one you cannot is glitter. Twenty-two
+   * points was already restrained and eleven was quieter still, but the brief is
+   * explicit that the site must not be overloaded with stars, and a sky is the
+   * one element on the page that cannot be defended as functional. Six points
+   * across a full-width band is under the threshold where the eye reads a
+   * pattern at all: it registers that the dark has depth, and finds nothing to
+   * point at. That is the whole intention.
    */
-  density?: "full" | "half"
+  density?: "full" | "half" | "quarter"
 }) {
-  const stars = density === "half" ? STARS.filter((_, i) => i % 2 === 0) : STARS
+  const step = density === "quarter" ? 4 : density === "half" ? 2 : 1
+  const stars = step === 1 ? STARS : STARS.filter((_, i) => i % step === 0)
 
   return (
     <div

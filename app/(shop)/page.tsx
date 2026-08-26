@@ -171,9 +171,22 @@ export default async function HomePage() {
           yet; the split protects the typography at every width while still
           handing the picture the majority. The image corner is 5px — nearly
           square, because a crisp edge reads gallery and a soft one reads app. */}
+      {/* The xl split is 46/54 rather than 44/56, and it exists to stop the
+          headline getting NARROWER as the screen gets WIDER.
+
+          The text column is a percentage of the viewport, but its left padding
+          is pinned to the 72rem container — so past that width the padding
+          grows by half of every extra pixel while the column grows by only
+          0.44 of it. The content between them therefore shrinks: 435px at
+          1152, 389px at 1920. Two more parts to the text column cancels the
+          drift and holds the text at ~427px, the same measure it has at 1280,
+          so the left column stays type rather than becoming margin.
+
+          It costs the picture 38px at 1920 and it is still 1.9x the width of
+          the text beside it, which is what keeps it the dominant element. */}
       <section
         style={world ? accentVars(world.collection) : undefined}
-        className="relative isolate grid items-center gap-9 pb-16 pt-2 md:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] md:gap-0 md:pb-28 md:pt-6 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]"
+        className="relative isolate grid items-center gap-9 pb-16 pt-2 md:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] md:gap-0 md:pb-28 md:pt-6 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] xl:grid-cols-[minmax(0,46fr)_minmax(0,54fr)]"
       >
         {/* THE SKY. Ivory stops being paper and gains a top and a bottom: a warm
             glow rising from below the fold and a cool weight upper-LEFT, where
@@ -185,7 +198,29 @@ export default async function HomePage() {
           className="sky-day pointer-events-none absolute inset-x-[-50vw] -top-[var(--header-h)] bottom-0 -z-10"
         />
         {/* On a phone the picture leads — it is the loudest thing the page has. */}
-        <div className="relative order-first px-5 md:order-last md:pl-10 md:pr-0">
+        {/* THE RIGHT INSET, and it is the whole fix for the desktop balance.
+
+            The two columns were anchored to DIFFERENT THINGS. The text column
+            is pinned to the 72rem page container, which is right — it is what
+            keeps the hero headline on the same left edge as every other section
+            on the page. The picture was pinned to the VIEWPORT (pr-0). Below
+            72rem the two agree; above it they diverge, and every pixel of that
+            divergence was being paid twice: once as growing dead margin on the
+            left, once as the photograph pressing against the glass on the
+            right. At 1920 that is 416px of air on one side and none on the
+            other, with the text column shrinking to 389px while the picture
+            grew past 1000px.
+
+            The inset is a QUARTER of the container margin, not half: the hero
+            is meant to be asymmetric and the photograph is meant to bleed past
+            the container — that is the approved composition and it survives.
+            It just stops short of the edge now, so the whole hero reads as one
+            centred spread with air on both sides rather than as type on the far
+            left and a picture stuck to the far right.
+
+            Below the container width the max() floor holds it at 1.25rem, so md
+            and lg are untouched, and the phone layout never sees this at all. */}
+        <div className="relative order-first px-5 md:order-last md:pl-10 md:pr-[max(1.25rem,calc((100vw-72rem)/4))]">
           {/* The bloom, carrying this world's own light. Painted first and the
               picture lifted above it: a negatively stacked child would be
               hidden behind the opaque page ground. */}
@@ -558,15 +593,61 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* …and its products, immediately. This adjacency IS the idea. */}
-          <div className="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-x-5 gap-y-10 px-5 md:mt-16 md:grid-cols-4 md:gap-x-8 md:px-8">
-            {focusProducts.slice(0, 4).map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                image={productImage(product.slug)}
-              />
-            ))}
+          {/* …and its products, immediately. This adjacency IS the idea.
+
+              FLEX WITH A FIXED BASIS, not a four-column grid — the same pattern
+              the "More from" shelf above already uses, and for the same reason.
+
+              A grid gives every row to its items, so a world holding two pieces
+              rendered two cards into a four-track row: half a row of cards and
+              half a row of nothing, with the count deciding the composition.
+              A fixed basis keeps a piece the same size whether the collection
+              holds two of them or ten, and left-aligns them under the scene.
+
+              It is also where the page's one genuinely magical device gets a
+              second use. The hero pairs a 56vw photograph with 48px thumbnails
+              — roughly 14:1, the pacing of a picture book: one enormous object,
+              then a border of very small ones. Here a large scene is followed
+              by pieces held deliberately small rather than stretched to fill.
+              Same idea, quieter, and it needs no graphic to say it. */}
+          {/* THE PIECES SIT IN THE SCENE'S OWN COLUMN.
+
+              This row repeats the split above it verbatim —
+              `55fr / 45fr` with the same `gap-14` — and puts the pieces in the
+              first track, leaving the second empty. That is what makes them
+              belong to the photograph: the row now ENDS where the scene ends,
+              measured by the same grid rather than by a guess.
+
+              It replaces a full-width row of quarter-width cards, which was a
+              mistake worth naming. That pattern is borrowed from the "More
+              from" shelf, where holding the pieces small IS the hierarchy
+              because that shelf is deliberately subordinate. Here the pieces
+              are the payoff of the section, and two of them at a quarter each
+              left half the row — 560px at 1280 — visibly blank. It did not read
+              as picture-book scale; it read as a row that had run out of
+              products.
+
+              Inside the track the basis is a half rather than a quarter, so two
+              pieces fill it exactly: 2 x (50% - 1rem) + 2rem = 100%. The cards
+              barely change size — 268px against 264px — but the void beside
+              them is gone, and the relationship to the scene is now stated by
+              the layout instead of implied.
+
+              At other counts it still behaves: one piece is not stretched
+              across the track, four become two calm rows beneath the scene.
+              Below md the grid collapses to one column and the pieces go
+              two-up at full width, exactly as before. */}
+          <div className="mx-auto mt-12 grid max-w-6xl gap-8 px-5 md:mt-16 md:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] md:gap-14 md:px-8">
+            <div className="flex flex-wrap gap-x-5 gap-y-10 md:gap-x-8">
+              {focusProducts.slice(0, 4).map((product) => (
+                <div
+                  key={product.id}
+                  className="w-[calc(50%-0.625rem)] md:w-[calc(50%-1rem)]"
+                >
+                  <ProductCard product={product} image={productImage(product.slug)} />
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}
@@ -702,7 +783,12 @@ export default async function HomePage() {
 function Assurance({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-gold-ink">
+      {/* Not gold. Cash-on-delivery, the delivery price and the regions are
+          commerce plumbing — useful, and the least brand-carrying copy on the
+          page. Three gold headings here were spending the accent on logistics
+          while the seal and the product labels were trying to spend it on
+          identity. Neutral, at the same size and tracking. */}
+      <h3 className="text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
         {title}
       </h3>
       <p className="mt-2.5 text-meta leading-relaxed text-muted-foreground">{children}</p>

@@ -138,10 +138,16 @@ export async function BrandRow({
                   aria-hidden
                   className="window-glow pointer-events-none absolute left-[9%] top-[-4%] h-56 w-40 -rotate-6 opacity-[0.16] blur-[54px]"
                 />
-                {/* The sky, at half density and masked out of the centre
+                {/* The sky, at QUARTER density and masked out of the centre
                     corridor so no mark can land on merchandise, inside a
-                    letterform, or on a link. */}
-                <Starfield density="half" className="sky-mask" />
+                    letterform, or on a link.
+
+                    Down from half. Eleven points read as a considered field;
+                    six read as depth in the dark with nothing to count. The
+                    brief rules out being overloaded with stars, and this is the
+                    only place on the site that has any, so it should be the
+                    quietest version of itself that still does its job. */}
+                <Starfield density="quarter" className="sky-mask" />
               </>
             )}
             <div
@@ -207,7 +213,23 @@ export async function BrandRow({
                      the whole cluster rather than one per frame — three
                      individual glows is a jewellery-shop window, one is
                      moonlight. */
-                  <div className="relative grid grid-cols-[1.55fr_0.8fr] gap-5 md:gap-9">
+                  /* THE MOBILE RATIO IS ITS OWN DECISION.
+
+                      One ratio served both widths, and on a phone that put the
+                      gifting photograph — the only image on the site with a
+                      person in it — at 208px inside a 335px container, with the
+                      two receding panes at 107px beside it. The moment the
+                      brief actually rests on was arriving as a thumbnail.
+
+                      Below md the dominant frame now takes a larger share and
+                      the gap tightens from 20px to 12px, which buys width from
+                      spacing rather than only from the panes: the photograph
+                      goes to roughly 233px, about 12% larger. The panes come
+                      down to about 90px, which is consistent with what they
+                      are — deliberately receding, not competing.
+
+                      From md up the approved proportions are untouched. */
+                  <div className="relative grid grid-cols-[1.85fr_0.72fr] gap-3 md:grid-cols-[1.55fr_0.8fr] md:gap-9">
                     <span
                       aria-hidden
                       className="bloom-lavender pointer-events-none absolute -inset-8 opacity-55 blur-3xl"

@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs"
+import { join } from "node:path"
+
 import type { EditorialSlot, SiteImage } from "./imagery"
 
 /**
@@ -95,13 +98,75 @@ import type { EditorialSlot, SiteImage } from "./imagery"
  * THE SWITCH. False empties every table below, and the page renders from the
  * approved assets and the catalogue alone.
  *
- * Read from the environment rather than declared, and read as a SERVER
- * variable: no `NEXT_PUBLIC_` prefix, so the value is never inlined into a
- * client bundle. If this module is ever reached from a client component the
- * lookup yields undefined and the switch fails to OFF — the direction a safety
- * switch has to fail in.
+ * It takes TWO things to be true, and the second one is not paranoia — it is
+ * the fix for a real broken-image failure.
+ *
+ *   1. `PREVIEW_IMAGERY=true` in the environment. Read as a SERVER variable:
+ *      no `NEXT_PUBLIC_` prefix, so the value is never inlined into a client
+ *      bundle, and a client-side lookup yields undefined and fails to OFF.
+ *   2. `public/egan-preview/` ACTUALLY EXISTS ON DISK.
+ *
+ * WHY (2) IS NECESSARY.
+ *
+ * That folder is gitignored and has never been committed — deliberately, it is
+ * borrowed photography. The environment variable, however, travels: it sits in
+ * a `.env.local` that gets copied to a second machine, or is set on a host, or
+ * survives while the folder is cleaned. The moment the flag is on and the files
+ * are not there, every single image slot on the site resolves to a path under
+ * `/egan-preview/` that 404s.
+ *
+ * And Next's image optimiser does not fail quietly. Asked for a source it
+ * cannot read it answers **400 Bad Request** with the body "The requested
+ * resource isn't a valid image" — for every entry in every srcset. The browser
+ * renders a broken-image icon inside a correctly-sized frame, on all 142 images
+ * of the home page at once. That is a whole storefront of broken pictures
+ * caused by one variable being true on a machine that has no pictures.
+ *
+ * A switch that says "the borrowed imagery is on" must therefore mean "the
+ * borrowed imagery is actually here". If it is not, this resolves false, and
+ * the entire site falls back to the committed catalogue — the same path
+ * production already takes every day. Fail-safe, not fail-broken. Nothing is
+ * hidden and no placeholder is substituted: the real, committed photograph is
+ * shown instead of a picture that does not exist.
+ *
+ * The check runs ONCE, at module load, on the server only. This module is
+ * server-only by construction — every importer of it and of lib/imagery.ts,
+ * lib/preview-catalogue.ts, lib/worlds.ts and lib/products.ts is a server
+ * component, and the three client components that touch lib/products.ts do so
+ * with `import type`, which erases.
  */
-export const PREVIEW_IMAGERY = process.env.PREVIEW_IMAGERY === "true"
+const PREVIEW_DIR = join(process.cwd(), "public", "egan-preview")
+
+function previewAssetsPresent(): boolean {
+  try {
+    return existsSync(PREVIEW_DIR)
+  } catch {
+    // A runtime with no filesystem is a runtime that cannot serve these files
+    // either, so absence is the correct answer rather than an error.
+    return false
+  }
+}
+
+const PREVIEW_REQUESTED = process.env.PREVIEW_IMAGERY === "true"
+const PREVIEW_AVAILABLE = PREVIEW_REQUESTED && previewAssetsPresent()
+
+export const PREVIEW_IMAGERY = PREVIEW_AVAILABLE
+
+/**
+ * The one case worth a line in the log: somebody asked for the preview imagery
+ * and it is not on this machine. Silent fallback would be correct behaviour and
+ * a confusing afternoon — the page would look right but not look like the
+ * design review, with no clue why.
+ */
+if (PREVIEW_REQUESTED && !PREVIEW_AVAILABLE) {
+  console.warn(
+    "[preview-imagery] PREVIEW_IMAGERY=true but public/egan-preview/ is not on disk — " +
+      "falling back to the catalogue. That folder is gitignored and never committed, " +
+      "so a fresh clone will not have it. Without this fallback every image on the " +
+      "site would render as a broken-image icon (the optimiser returns 400 for a " +
+      "missing source).",
+  )
+}
 
 /**
  * A loud line in the server log if the comps are ever enabled in a production
@@ -283,11 +348,32 @@ export const IN_CONTEXT_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
        * the wheat in the vase, the toast at the edge and the linen runner all
        * survive, so the eye is given a room rather than an object.
        */
+      /**
+       * THE DOMINANT FRAME — and the only photograph on the site with a person
+       * in it, which is why it earns the largest lit frame rather than a
+       * supporting one.
+       *
+       * A hand lifting a Notting Hill sugar bowl out of its striped gift box:
+       * flowers, a stack of books, a perfume bottle on a wooden table. It reads
+       * as GIVING — the moment a present is opened — and that is the register
+       * the brief is actually asking for. Every other image in the set is
+       * objects on a table with nobody there; a page of them is beautifully
+       * photographed inventory. One human hand turns the same shelf into
+       * somebody's home.
+       *
+       * It is also the answer to "children's brand without cartoon UI": a gift
+       * being unwrapped says childhood and occasion without a single character,
+       * star or graphic entering the interface.
+       *
+       * Square file into a 4:5 frame, so 20% of the height goes. Anchored just
+       * above centre because the hand enters top-left and the box sits low —
+       * centring clipped the fingers, which are the whole point of the picture.
+       */
       "starlight-tumbler": {
-        src: `${P}/eg-lifestyle-notting-hill.jpg`,
+        src: `${P}/135011_3.jpg`,
         fit: "cover",
         crop: "room",
-        position: "50% 50%",
+        position: "50% 45%",
       },
       /**
        * WAS THE WORST CROP ON THE PAGE, and it was a shape mismatch rather than
@@ -302,11 +388,20 @@ export const IN_CONTEXT_COMPS: Record<string, SiteImage> = PREVIEW_IMAGERY
        * shelf's scene card, 7:5) and this slot takes a SQUARE file instead,
        * which loses 20% of its height rather than 60% of its width.
        */
+      /**
+       * Moved down from the dominant frame to make room for the gift moment
+       * above. Still the right photograph for a Notting Hill product and still
+       * native 4:5 in a 4:5 frame, so nothing is cropped.
+       *
+       * 183013_3 — which held this slot — is not lost: it is the Winnie the
+       * Pooh doorway on /collections, so it still appears, once, where it
+       * belongs to its own collection.
+       */
       "castle-snow-globe": {
-        src: `${P}/183013_3_1616d881-6ed2-4098-91e2-c33a419cc8a2.jpg`,
+        src: `${P}/eg-lifestyle-notting-hill.jpg`,
         fit: "cover",
         crop: "room",
-        position: "50% 48%",
+        position: "50% 50%",
       },
       "heritage-storybook": {
         src: `${P}/eg-lifestyle-winnie-table.jpg`,

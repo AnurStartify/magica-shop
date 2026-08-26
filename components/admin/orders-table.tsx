@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import Link from "next/link"
+import { ChevronRight } from "lucide-react"
 import { toast } from "sonner"
 import {
   Select,
@@ -52,9 +54,19 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
             key={o.id}
             className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 md:flex-row md:items-center md:justify-between"
           >
-            <div className="min-w-0 flex-1">
+            <Link
+              href={`/admin/orders/${o.id}`}
+              className="group min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`Open order ${o.orderNumber}`}
+            >
               <div className="flex items-center gap-3">
-                <p className="text-sm font-medium tabular-nums">{o.orderNumber}</p>
+                <p className="text-sm font-medium tabular-nums underline-offset-4 group-hover:underline">
+                  {o.orderNumber}
+                </p>
+                <ChevronRight
+                  className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
                 <span className="text-xs text-muted-foreground">
                   {new Date(o.createdAt).toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -70,7 +82,7 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
                 {region} · {o.city}, {o.country}
                 {o.promoCode ? ` · ${o.promoCode}` : ""}
               </p>
-            </div>
+            </Link>
 
             <div className="flex items-center justify-between gap-4 md:justify-end">
               <span className="font-serif text-xl font-medium tabular-nums">{formatEur(o.totalCents)}</span>

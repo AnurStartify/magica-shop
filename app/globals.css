@@ -386,14 +386,22 @@
 /* ------------------------------------------------------ as gold's companion */
 
 /* The hairline picks up a lavender tail after the gold. A two-colour rule is
-   the smallest possible magical detail and reads as jewellery, not decoration. */
+   the smallest possible magical detail and reads as jewellery, not decoration.
+
+   THE GOLD HALF IS NOW HALF-STRENGTH. The rule is a divider, and there are
+   several of them on a page: at full saturation they were among the roughly
+   nineteen gold marks per screen, against this system's own stated budget of
+   about two. Metal that appears on every section boundary has stopped being an
+   accent and become a border colour. At 45% the jewellery detail survives —
+   you still read warm-into-cool — and it stops competing with the places gold
+   is doing identity work: the seal, the hero's single rule, the brand labels. */
 .hairline {
   background: linear-gradient(
     90deg,
     transparent,
-    var(--gold) 30%,
-    var(--lavender-deep) 62%,
-    color-mix(in oklab, var(--lavender) 60%, transparent) 78%,
+    color-mix(in oklab, var(--gold) 45%, transparent) 28%,
+    var(--lavender-deep) 60%,
+    color-mix(in oklab, var(--lavender) 55%, transparent) 78%,
     transparent
   );
 }
@@ -402,11 +410,23 @@
   background: linear-gradient(90deg, var(--gold), var(--lavender-deep));
 }
 
-/* The tick under a collection name — gold cooling into lavender. Repeated on
-   every tile, which is what turns it from an ornament into a signature. */
+/* The tick under a collection name. Repeated on every tile, which is what
+   turns it from an ornament into a signature.
+
+   NOW LAVENDER ONLY. It was gold cooling into lavender, and the repetition
+   that makes it a signature is exactly what made it a gold-density problem:
+   one per collection tile, three per page, plus more on /collections. Dropping
+   the metal costs nothing structurally — the mark, its width and its position
+   are unchanged — and it puts the tick where the house rule already says it
+   belongs, since lavender is the LIGHT and gold is the metal. A mark this small
+   was never carrying the metal well anyway. */
 .tick {
   width: 1.35rem;
-  background: linear-gradient(90deg, var(--gold), var(--lavender-deep));
+  background: linear-gradient(
+    90deg,
+    var(--lavender-deep),
+    color-mix(in oklab, var(--lavender) 45%, transparent)
+  );
 }
 
 /* THE SEAL'S CLEAR SPACE.

@@ -1,9 +1,12 @@
 "use server"
 
+import { after } from "next/server"
+
 import { db } from "@/lib/db"
 import { products, promoCodes, orders, orderItems } from "@/lib/db/schema"
 import { inArray, eq, and, sql } from "drizzle-orm"
 import { calcShippingCents, getRegion, type RegionId } from "@/lib/shipping"
+import { sendOrderNotification } from "@/lib/order-notification"
 
 // Hard cap on quantity for any single product in an order.
 const MAX_QTY_PER_PRODUCT = 20
@@ -167,6 +170,47 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       .update(products)
       .set({ stock: sql`GREATEST(${products.stock} - ${l.quantity}, 0)` })
       .where(eq(products.id, l.productId))
+  }
+
+  // --- Notify the office / warehouse -------------------------------------
+  //
+  // The client's requirement: "Once the order passed on website im supposed to
+  // get the order to my email and so I give it to warehouse."
+  //
+  // THE ORDER IS ALREADY COMMITTED BY THIS POINT, and that is the whole design.
+  // The rows are written, the stock is decremented, the customer is owed their
+  // goods — so nothing about sending an email may be able to undo, delay or
+  // fail any of it. Three layers make that true:
+  //
+  //   1. `after()` runs the callback once the response has been sent. The
+  //      customer sees their confirmation at the same speed as before, whether
+  //      the provider answers in 200ms or times out.
+  //   2. The callback catches everything. `sendOrderNotification` is already
+  //      written not to throw, and this is the belt to its braces.
+  //   3. The `after()` CALL ITSELF is wrapped, so a runtime that does not
+  //      provide it cannot take the order down with it. A missing notification
+  //      is an operational annoyance; a lost paid order is not.
+  //
+  // A skipped send (no provider configured yet — we are still waiting on the
+  // client's address) is logged at info, not error: it is a supported state.
+  try {
+    after(async () => {
+      try {
+        const result = await sendOrderNotification(order, lineRecords)
+        if (result.status === "failed") {
+          console.error(
+            `[order-email] ${orderNumber} NOT delivered: ${result.error}. ` +
+              `The order is safe in the database and visible at /admin/orders/${order.id}.`,
+          )
+        } else if (result.status === "sent") {
+          console.info(`[order-email] ${orderNumber} sent (${result.id})`)
+        }
+      } catch (error) {
+        console.error(`[order-email] ${orderNumber} threw unexpectedly:`, error)
+      }
+    })
+  } catch (error) {
+    console.error(`[order-email] could not schedule notification for ${orderNumber}:`, error)
   }
 
   return { ok: true, orderNumber }
